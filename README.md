@@ -58,8 +58,8 @@ Testing writes to the existing forum database. Use a board below capacity to avo
 ## 数据模型与接口 / Data model and API
 
 - `boards` stores localized board names, descriptions, sort order, and creation time. The seed migration contains seven boards.
-- `threads` belongs to `boards` and stores optional titles, plain text, two timestamps, moderation status, and a SHA-256 ownership token hash. Phase 1 generates the 256-bit token and discards its plaintext after hashing; owner claims for these posts do not exist in Phase 1.
-- `replies` belongs to `threads` through a cascading foreign key. The index and reply count are active. Reply submission, display, and activity bump integration are reserved for Phase 2.
+- `threads` belongs to `boards` and stores optional titles, plain text, two timestamps, moderation status, and a SHA-256 ownership token hash. The browser generates a 256-bit token for each new thread and keeps it locally per thread. D1 only receives its SHA-256 hash. Threads created before this change still accept replies. Their discarded tokens cannot be recovered for OP identification.
+- `replies` belongs to `threads` through a cascading foreign key. A write stores the reply and atomically bumps the thread. Reply IDs use a separate, non-reused namespace, and the original thread URLs keep their existing IDs.
 - `posting_budget` stores one global minute and counter. The database updates the budget and enforces retention within the thread insert transaction. Thread lists are sorted by last activity descending, then ID descending. The list returns up to 12 threads per page, at most ten pages, and the database retains up to 120 threads per board.
 
 所有 JSON 接口采用 `{ok:true,data:...}` 或 `{ok:false,error:{code:...}}`。发帖正文最多 2,000 个 Unicode 码点，选填标题最多 120 个码点，请求体最多 32 KiB。公共响应只选择公开字段。管理路径当前返回 403。
@@ -72,6 +72,13 @@ JSON responses use `{ok:true,data:...}` or `{ok:false,error:{code:...}}`. Body t
 | GET | `/api/boards/:slug/threads?page=1` | Paginated threads |
 | GET | `/api/threads/:id` | Thread detail |
 | POST | `/api/boards/:slug/threads` | 201 for `{content,title?}` with a same-origin request and valid posting-mode authorization |
+
+### 回复与引用 / Replies and references
+
+- `GET /api/threads/:id/replies?page=1` returns 12 replies per page in chronological order. Use `?target=123` to resolve a reply to its page.
+- `POST /api/threads/:id/replies` takes `{content, request_id}`. Use a fresh UUID for each new reply and reuse it when retrying the same submission. A replay does not bump the thread. Optionally send the original thread proof in `X-Thread-Ownership` to receive a verified OP badge.
+- `>>t123` 引用本主题，`>>r123` 或 `>>123` 引用本主题内的回复。使用创建主题时的同一浏览器和站点才能识别 OP。清除浏览器存储会失去本地凭证。
+- `REPLY_LIMIT` 的默认值为 300，可配置为 1 至 1000。主题和回复共用现有每分钟写入配额。已达到上限或锁定的主题拒绝新增回复。
 
 ## 验证 / Verification
 

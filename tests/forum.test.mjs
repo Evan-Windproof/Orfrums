@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
-import { createHmac, randomBytes } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -19,8 +19,8 @@ function run(...args) {
   execFileSync(process.execPath, [cli, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-async function start(state, mode, secret) {
-  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state, '--var', `POSTING_MODE:${mode}`];
+async function start(state, mode, secret, replyLimit = 300) {
+  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state, '--var', `POSTING_MODE:${mode}`, '--var', `REPLY_LIMIT:${replyLimit}`];
   if (secret) args.push('--var', `OWNER_POSTING_SECRET:${secret}`);
   const worker = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
@@ -104,6 +104,8 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
       '2020-01-01T00:00:00.000Z', '2020-01-01T00:00:00.000Z', 'fixture' FROM n;
     UPDATE threads SET last_activity_at = '2020-01-02T00:00:00.000Z' WHERE id = 1;
     INSERT INTO replies (thread_id, content, ownership_token_hash) VALUES (2, 'Fixture reply', 'fixture');
+    UPDATE threads SET last_activity_at = '2020-01-01T00:00:00.000Z' WHERE id = 2;
+    DELETE FROM posting_budget;
     ${trigger}
   `);
   run('d1', 'execute', 'DB', '--local', '--persist-to', state, '--file', fixture);
@@ -239,4 +241,81 @@ test('public and invalid modes, plus testing without a configured secret', async
   const listed = (await result(worker, board)).data.threads;
   assert.equal(listed[0].id, data.id);
   assert.equal(listed[0].excerpt, 'Public mode fixture');
+});
+
+test('reply creation, OP proof, replay, paging, bumping and locking', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'orfrums-replies-'));
+  let worker;
+  t.after(async () => {
+    await worker?.stop();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  run('d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', directory);
+  const seed = join(directory, 'replies.sql');
+  const token = randomBytes(32);
+  const hash = createHash('sha256').update(token).digest('hex');
+  writeFileSync(seed, `
+    INSERT INTO threads (board_id, content, created_at, last_activity_at, status, ownership_token_hash)
+    SELECT id, 'old', '2020-01-01T00:00:00.000Z', '2020-01-01T00:00:00.000Z', 'normal', '${hash}'
+    FROM boards WHERE slug='general';
+    INSERT INTO threads (board_id, content, status, ownership_token_hash)
+    SELECT id, 'locked', 'locked', 'fixture' FROM boards WHERE slug='general';
+    DELETE FROM posting_budget;
+    INSERT INTO replies (thread_id, content, ownership_token_hash)
+    SELECT 1, 'seed', 'fixture' FROM json_each('[1,2,3,4,5,6,7,8,9]');
+    DELETE FROM posting_budget;
+    INSERT INTO replies (thread_id, content, ownership_token_hash)
+    SELECT 1, 'seed', 'fixture' FROM json_each('[10,11]');
+    DELETE FROM posting_budget;
+    UPDATE threads SET last_activity_at='2020-01-01T00:00:00.000Z' WHERE id=1;
+  `);
+  run('d1', 'execute', 'DB', '--local', '--persist-to', directory, '--file', seed);
+  worker = await start(directory, 'testing', key, 13);
+  const session = await worker.fetch(sessionRoute, {
+    redirect: 'manual',
+    headers: { Authorization: `Basic ${Buffer.from(`owner:${key}`).toString('base64')}` },
+  });
+  assert.equal(session.status, 303);
+  const cookie = session.headers.get('Set-Cookie').split(';')[0];
+  const endpoint = '/api/threads/1/replies';
+  const send = (content, { requestId = randomUUID(), owner, authorized = true, path = endpoint } = {}) => worker.fetch(path, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json', Origin: worker.origin,
+      ...(authorized ? { Cookie: cookie } : {}), ...(owner ? { 'X-Thread-Ownership': owner } : {}),
+    },
+    body: JSON.stringify({ content, request_id: requestId, is_op: 1 }),
+  });
+  const before = (await result(worker, '/api/threads/1')).data.last_activity_at;
+  assert.equal((await result(worker, board)).data.threads[0].id, 2);
+  assert.equal((await send('Guest', { authorized: false })).status, 403);
+  assert.equal((await send('　 ')).status, 400);
+  assert.equal((await send('😀'.repeat(2001))).status, 400);
+  assert.equal((await send('Locked', { path: '/api/threads/2/replies' })).status, 409);
+  assert.equal((await result(worker, '/api/threads/1')).data.last_activity_at, before);
+  const requestId = randomUUID();
+  const duplicate = await Promise.all([send('>>t1', { requestId, owner: token.toString('hex') }), send('>>t1', { requestId, owner: token.toString('hex') })]);
+  assert.deepEqual(duplicate.map(response => response.status).sort(), [200, 201]);
+  const [first, replay] = await Promise.all(duplicate.map(response => response.json()));
+  assert.deepEqual(first.data, replay.data);
+  assert.equal(first.data.is_op, 1);
+  const bumped = (await result(worker, '/api/threads/1')).data.last_activity_at;
+  assert(bumped > before);
+  assert.equal((await result(worker, board)).data.threads[0].id, 1);
+  assert.equal((await send('>>t1', { requestId })).status, 200);
+  assert.equal((await send('Changed content', { requestId })).status, 409);
+  assert.equal((await result(worker, '/api/threads/1')).data.last_activity_at, bumped);
+  const contenders = await Promise.all([send('😀'.repeat(2000), { owner: hash }), send('Last slot', { owner: hash })]);
+  assert.deepEqual(contenders.map(r => r.status).sort(), [201, 409]);
+  const last = (await contenders.find(r => r.status === 201).json()).data;
+  assert.equal(last.is_op, 0);
+  const page = (await result(worker, endpoint)).data;
+  assert.equal(page.replies.length, 12);
+  assert.equal(page.total, 13);
+  assert.equal(page.pages, 2);
+  assert.equal((await result(worker, '/api/threads/1')).data.reply_count, 13);
+  const target = (await result(worker, `${endpoint}?target=${last.id}`)).data;
+  assert.equal(target.page, 2);
+  assert.deepEqual(target.replies, [last]);
+  assert.equal((await result(worker, `${endpoint}?target=9999`)).data.target_missing, true);
 });

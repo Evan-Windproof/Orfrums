@@ -1,3 +1,5 @@
+import { freshOwnershipHash } from './ownership';
+
 export const PAGE_SIZE = 12;
 export const MAX_PAGES = 10;
 
@@ -26,16 +28,7 @@ export async function getThread(db: D1Database, id: number) {
     FROM threads t JOIN boards b ON b.id = t.board_id WHERE t.id = ?`).bind(id).first();
 }
 
-export async function createThread(db: D1Database, boardId: number, title: string | null, content: string) {
-  const token = crypto.getRandomValues(new Uint8Array(32));
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', token));
-  const hash = Array.from(digest, byte => byte.toString(16).padStart(2, '0')).join('');
+export async function createThread(db: D1Database, boardId: number, title: string | null, content: string, ownershipHash?: string) {
   return db.prepare(`INSERT INTO threads (board_id, title, content, ownership_token_hash)
-    VALUES (?, ?, ?, ?) RETURNING id`).bind(boardId, title, content, hash).first<{ id: number }>();
-}
-
-// A future reply handler can bind this statement inside the same D1 batch as its insert.
-export function touchThread(db: D1Database, id: number) {
-  return db.prepare(`UPDATE threads SET last_activity_at = MAX(last_activity_at,
-    strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE id = ?`).bind(id);
+    VALUES (?, ?, ?, ?) RETURNING id`).bind(boardId, title, content, ownershipHash ?? await freshOwnershipHash()).first<{ id: number }>();
 }
