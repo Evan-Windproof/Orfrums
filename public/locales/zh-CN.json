@@ -1,0 +1,38 @@
+{
+  "home": "首页", "boards": "板块", "rules": "规则", "about": "关于",
+  "navigation": "主导航", "theme": "切换浅色或深色模式",
+  "headline": "一个开放讨论的论坛。",
+  "intro": "交流想法、分享项目、了解不同观点。无需注册。",
+  "browse": "浏览板块", "communityBoards": "社区板块",
+  "footer": "独立匿名论坛",
+  "loading": "加载中…", "loadError": "页面加载失败，请稍后重试。",
+  "empty": "这一页暂无帖子。", "emptyBoards": "暂无可用板块。",
+  "new": "发起主题", "published": "发布时间", "activity": "最后活跃",
+  "replies": "回复", "pagination": "主题分页",
+  "anonymous": "匿名用户", "untitled": "帖子 #{id}",
+  "missing": "页面未找到", "missingBody": "页面可能已移动，或帖子已被淘汰。",
+  "draft": "草案 · 待项目负责人确认",
+  "policies": [
+    ["社区规则", "社区规则待确认。"],
+    ["推广政策", "推广政策待确认。"],
+    ["AI 内容政策", "AI 内容政策待确认。"],
+    ["管理政策", "管理政策待确认。Orfrums 以管理行为透明为目标。"],
+    ["隐私政策", "隐私政策待确认。Orfrums 无需注册，也不会建立用户行为画像。"]
+  ],
+  "aboutBody": "Orfrums 取自 Orfreon 和 Forums，是一个面向自由表达与开放讨论的独立、轻量、中英双语匿名论坛。",
+  "aboutRetention": "每个板块按最近活跃时间保留最多 120 个主题。容量达到上限后，新帖会使最早活跃的主题及其回复从论坛中移除。",
+  "title": "标题（可选，最多 120 字符）", "content": "正文",
+  "key": "发帖密钥", "keyHelp": "授权测试环境可发帖，请使用运营方提供的密钥。",
+  "submit": "匿名发帖", "sending": "发布中…",
+  "errors": {
+    "invalid_title": "请输入最多 120 字符的单行标题。",
+    "invalid_content": "请输入有效且非空白的正文。",
+    "content_too_long": "正文最多 2,000 字符。",
+    "posting_disabled": "当前部署已关闭发帖。",
+    "posting_denied": "需要有效的发帖密钥。",
+    "rate_limited": "已达到发帖频率上限，请一分钟后重试。",
+    "request_too_large": "请求体过大。",
+    "origin_denied": "请从论坛页面发帖。",
+    "board_not_found": "此板块不可用。"
+  }
+}
