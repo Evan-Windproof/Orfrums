@@ -87,3 +87,9 @@ form [role="status"]:empty { display: none; }
 .moderation-form { margin: .65rem 0; }
 .moderation-form input, .moderation-form textarea, .moderation-form select { display: block; font: inherit; }
 .moderation-form textarea { min-height: 4rem; }
+
+.management-table th { white-space: nowrap; }
+.management-table .management-nowrap { white-space: nowrap; }
+.management-table .management-value { min-width: 5rem; word-break: normal; overflow-wrap: break-word; }
+.management-actions { display: flex; gap: .25rem .7rem; flex-wrap: wrap; min-width: 11rem; }
+.management-actions a { white-space: nowrap; }

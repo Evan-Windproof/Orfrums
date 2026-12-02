@@ -401,8 +401,30 @@ test('moderation authentication, case timeline, reports, safe hiding, and retent
   assert.equal((await request('/api/reports',{...report,request_id:randomUUID()})).status,200);
   assert.equal((await result(worker,'/api/threads/3')).data.status,'normal');
   assert.equal((await state(appeal)).evidence_summary,'Safe summary of test evidence.');
+  const reportRows = async () => (await request('/api/admin/reports',undefined,{method:'GET',cookie:adminCookie})).json();
+  const firstReport = (await reportRows()).data.rows[0].id;
+  assert.equal((await request('/api/admin/reports',{id:firstReport,action:'dismiss'},{cookie:adminCookie})).status,200);
+  assert.equal((await reportRows()).data.rows[0].outcome,'dismissed');
+  assert.equal((await result(worker,'/api/threads/3')).data.status,'normal');
+  assert.equal((await request('/api/reports',{...report,id:4,request_id:randomUUID()})).status,201);
+  const secondReport = (await reportRows()).data.rows[0].id;
+  assert.equal((await manage({...rule,action:'start',id:5,report_id:secondReport})).status,409);
+  assert.equal((await reportRows()).data.rows[0].status,'pending');
+  const reviewFromReport = await open(4,'start',{report_id:secondReport});
+  assert.equal((await reportRows()).data.rows[0].outcome,'review_started');
+  const events = (await result(worker,'/api/moderation')).data.rows;
+  const event = events.find(row => row.case_id===reviewFromReport);
+  const detail = (await result(worker,`/api/moderation?event=${event.id}`)).data.event;
+  assert.deepEqual(detail,event);
+  assert.equal(JSON.stringify(detail).includes('PRIVATE'),false);
+  assert.equal((await worker.fetch(`/api/admin/log?event=${event.id}`)).status,403);
+  assert.equal((await request('/api/reports',{...report,id:5,request_id:randomUUID()})).status,201);
+  const handledReport = (await reportRows()).data.rows[0].id;
+  assert.equal((await request('/api/admin/reports',{id:handledReport,action:'resolve'},{cookie:adminCookie})).status,200);
+  assert.equal((await reportRows()).data.rows[0].outcome,'handled');
 
-  const expire = await open(4);
+
+  const expire = reviewFromReport;
   const removed = await open(3,'purge',{risk:'legal_safety'});
   assert.equal((await state(removed)).status,'deleted');
   assert.equal((await worker.fetch('/threads/3')).status,404);

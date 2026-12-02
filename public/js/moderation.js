@@ -1,3 +1,5 @@
+import { localTime } from "./time.js";
+
 export function moderationUI({ node, link, text, api, language }) {
   const translate = key => text('mod_' + key) || key;
   const json = (method, data, headers = {}) => ({
@@ -24,6 +26,7 @@ export function moderationUI({ node, link, text, api, language }) {
     for (const [name, type, value] of fields) {
       const control = input(name, type);
       if (value !== undefined) control.value = value;
+      if (type === 'hidden') { container.append(control); continue; }
       const label = node('label', translate(name));
       label.append(control);
       container.append(label);
@@ -48,7 +51,7 @@ export function moderationUI({ node, link, text, api, language }) {
     if (!rows.length) return node('p',translate('empty'));
     const headers = Object.keys(rows[0]);
     const wrapper = node('div',null,{class:'table-scroll'});
-    const table = node('table');
+    const table = node('table',null,{class:'management-table'});
     const head = node('tr');
     for (const key of headers) head.append(node('th',translate(key),{scope:'col'}));
     const thead = node('thead');
@@ -58,8 +61,9 @@ export function moderationUI({ node, link, text, api, language }) {
       const tr = node('tr');
       for (const key of headers) {
         const value = row[key];
-        const td = node('td');
+        const td = node('td',null,{class: key.endsWith('_at') || key === 'actions' ? 'management-nowrap' : 'management-value'});
         if (value instanceof Node) td.append(value);
+        else if (key.endsWith('_at') && value) td.textContent = localTime(value);
         else td.textContent = value == null || value === '' ? '—' : typeof value === 'string' && text('mod_' + value) ? translate(value) : String(value);
         tr.append(td);
       }
@@ -97,7 +101,7 @@ export function moderationUI({ node, link, text, api, language }) {
       if (review.summary) item.append(node('p',review.summary,{class:'plain-text'}));
       if (review.evidence_summary) item.append(node('p',translate('evidence') + ' · ' + review.evidence_summary,{class:'plain-text'}));
       if (review.current_summary) item.append(node('p',review.current_summary,{class:'plain-text'}));
-      const format = date => new Intl.DateTimeFormat(language,{dateStyle:'medium',timeStyle:'short'}).format(new Date(date));
+      const format = localTime;
       item.append(node('p',`${translate('started_at')} ${format(review.started_at)} · ${translate('deadline_at')} ${format(review.deadline_at)}`));
       item.append(node('p',translate('response_kind') + ' · ' + translate(review.response_kind ?? 'no_response')));
       if (review.status === 'under_review') {
@@ -120,17 +124,29 @@ export function moderationUI({ node, link, text, api, language }) {
     return section;
   }
 
+  const classification = event => /^test(?:[-_.]|$)/i.test(event.rule ?? '') ? 'test_record' : 'official_record';
+
+  function logDetail(event, back) {
+    return [node('h2',translate('event_detail')+' #'+event.id),link(translate('back_log'),back),
+      table(Object.entries({...event,classification:classification(event)}).map(([key,value]) => ({
+        field:translate(key),
+        value: key === 'case_id' && value ? link('#'+value,`/moderation?case=${value}`) : key.endsWith('_at') && value ? localTime(value) : value,
+      })))];
+  }
+
+  function logTable(rows, base) {
+    return table(rows.map(row => ({
+      id:row.id, case_id:row.case_id, target_id:targetLabel(row.target_kind,row.target_id),
+      action:row.action,status:row.status,classification:classification(row),created_at:row.created_at,
+      actions:link(translate('event_detail'),base+row.id),
+    })));
+  }
+
   function publicPage(data, options) {
     const result = [node('h1',translate('public_log'))];
-    if (options.has('case')) {
-      result.push(data.rows.length ? notices(data.rows,true,data.server_now) : node('p',translate('empty')));
-    } else {
-      result.push(table(data.rows.map(row => ({
-        id:row.id, target_id:targetLabel(row.target_kind,row.target_id), rule:row.rule, rule_version:row.rule_version,
-        action:row.action,status:row.status,summary:row.summary,started_at:row.started_at,finalized_at:row.finalized_at,created_at:row.created_at,
-        cases:row.case_id ? link('#'+row.case_id,`/moderation?case=${row.case_id}`) : '—',
-      }))));
-    }
+    if (data.event) return [...result,...logDetail(data.event,'/moderation')];
+    if (options.has('case')) result.push(data.rows.length ? notices(data.rows,true,data.server_now) : node('p',translate('empty')));
+    else result.push(logTable(data.rows,'/moderation?event='));
     if (data.next) result.push(link(translate('older'),`/moderation?before=${data.next}`));
     return result;
   }
@@ -148,7 +164,47 @@ export function moderationUI({ node, link, text, api, language }) {
       location.assign('/admin');
     });
     const out = [heading,nav,logout,node('h2',translate(section))];
+    const panel = node('section');
+    out.push(panel);
     const update = (endpoint, values) => api('/api/admin/'+endpoint,json('POST',values)).then(() => location.reload());
+    if (section === 'log' && data.event) return [...out,...logDetail(data.event,'/admin?section=log')];
+    function openPanel(title, content) {
+      panel.replaceChildren(node('h3',title),content);
+      panel.scrollIntoView();
+      panel.querySelector('input:not([type=hidden]),textarea,select,button')?.focus();
+    }
+    function action(label, handle) {
+      const anchor = link(translate(label),'#management-action');
+      anchor.addEventListener('click',event=>{event.preventDefault();handle();});
+      return anchor;
+    }
+    panel.id = 'management-action';
+    function startFrom(kind,id,selectedAction,reportId) {
+      const urgent = selectedAction === 'hide';
+      const fields = [['kind','hidden',kind],['id','hidden',id],['action','hidden',selectedAction],
+        ['rule'],['version'],['reason','textarea'],['evidence','textarea']];
+      if (urgent) fields.push(['risk',risks]);
+      else fields.push(['summary','textarea'],['public_evidence','textarea']);
+      if (reportId) fields.push(['report_id','hidden',reportId]);
+      openPanel(translate(selectedAction)+' #'+targetLabel(kind,id),form(fields,'save',async (values,element)=>{
+        await api('/api/admin/cases',json('POST',values));
+        element.replaceChildren(node('p',translate('saved'),{role:'status'}),link(translate('back_list'),location.pathname+location.search));
+      }));
+    }
+    function handleReport(row) {
+      openPanel(translate('handle'),form([['action',['dismiss','resolve','start']]],'handle',async ({action},element)=>{
+        if (action === 'start') { startFrom(row.target_kind,row.target_id,'start',row.id); return; }
+        await api('/api/admin/reports',json('POST',{id:row.id,action}));
+        element.replaceChildren(node('p',translate('saved'),{role:'status'}),link(translate('back_list'),'/admin?section=reports'));
+      }));
+    }
+    function deleteFrom(row) {
+      openPanel(translate('delete'),form([['reason','textarea'],['summary','optional']],'delete',async(values,element)=>{
+        if (!confirm(translate('confirm_delete'))) throw new Error('canceled');
+        await api('/api/admin/cases',json('POST',{...values,id:row.active_case,action:'delete'}));
+        element.replaceChildren(node('p',translate('saved'),{role:'status'}),link(translate('back_list'),location.pathname+location.search));
+      }));
+    }
     if (section === 'overview') out.push(table([data.totals]),table(data.boards.map(row=>({...row,slug:link('/'+row.slug+'/', '/boards/'+row.slug)}))),node('p',translate('posting_mode')+' · '+translate(data.settings.posting_mode)));
     else if (section === 'settings') {
       for (const [key,value] of Object.entries(data)) {
@@ -170,25 +226,37 @@ export function moderationUI({ node, link, text, api, language }) {
             return update('cases',{...values,summary:values.summary || undefined});
           }));
       }
-      if (section === 'reports') out.push(form([['id','number']], 'resolve',values=>update('reports',values)));
+      if (section === 'log') {
+        out.push(logTable(data.rows,'/admin?section=log&event='));
+        if (data.next) out.push(link(translate('older'),`/admin?section=log&before=${data.next}`));
+        return out;
+      }
       const rows = data.rows.map(row => {
         if (!['threads','replies','reports','cases'].includes(section)) return row;
         const kind = section === 'threads' ? 'thread' : section === 'replies' ? 'reply' : row.target_kind;
         const id = row.target_id ?? row.id;
-        const display = node('div');
-        const load = link(translate('inspect'),`/api/admin/target?kind=${kind}&id=${id}`);
-        load.addEventListener('click', async event => {
-          event.preventDefault();
+        const actions = node('div',null,{class:'management-actions'});
+        actions.append(action('original',async()=>{
           try {
-            const target = await api(load.getAttribute('href'));
-            display.replaceChildren(node('p',target.content,{class:'plain-text'}));
-          } catch { display.replaceChildren(node('p',translate('empty'))); }
-        });
-        display.append(load);
-        return {...row, inspect:display};
+            const target = await api(`/api/admin/target?kind=${kind}&id=${id}`);
+            const preview = node('div');
+            preview.append(link(translate('original'),`/threads/${target.thread_id}${kind==='reply'?'?reply='+id+'#r'+id:''}`),
+              node('p',target.content,{class:'plain-text'}));
+            openPanel(translate('original'),preview);
+          } catch { openPanel(translate('original'),node('p',translate('invalid_target'),{role:'status'})); }
+        }));
+        if (section === 'reports' && row.status === 'pending') actions.append(action('handle',()=>handleReport(row)));
+        if (section === 'threads' || section === 'replies') {
+          if (row.status === 'normal') actions.append(action('start',()=>startFrom(kind,id,'start')));
+          actions.append(link(translate('cases'),`/admin?section=cases&kind=${kind}&target=${id}`));
+          if (row.status !== 'hidden') actions.append(action('hide',()=>startFrom(kind,id,'hide')));
+          if (row.active_case) actions.append(action('delete',()=>deleteFrom(row)));
+        }
+        const {active_case,...fields} = row;
+        return {...fields,actions};
       });
       out.push(table(rows));
-      if (data.next) out.push(link(translate('older'),`/admin?section=${section}&before=${data.next}`));
+      if (data.next) out.push(link(translate('older'),location.pathname+'?'+new URLSearchParams({...Object.fromEntries(new URLSearchParams(location.search)),section,before:data.next})));
     }
     return out;
   }
