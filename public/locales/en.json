@@ -70,10 +70,14 @@
     "posting_disabled": "Posting is disabled on this deployment.",
     "posting_denied": "Posting is limited to an active owner test session.",
     "posting_unavailable": "Owner posting tests are currently unavailable.",
-    "rate_limited": "The posting limit was reached. Try again in a minute.",
+    "rate_limited": "Too many requests. Try again later.",
     "request_too_large": "The request is too large.",
     "origin_denied": "Post from this forum’s own page.",
-    "board_not_found": "This board is unavailable."
+    "board_not_found": "This board is unavailable.",
+    "verification_required": "Complete the security check.",
+    "verification_failed": "Verification failed or expired. Try again.",
+    "verification_unavailable": "Security verification is temporarily unavailable.",
+    "protection_unavailable": "Rate limit protection is temporarily unavailable."
   },
   "mod_public_log": "Moderation log",
   "mod_admin": "Administration",
@@ -185,7 +189,7 @@
   "mod_admin_unconfigured": "Administrator access is not configured.",
   "mod_admin_denied": "Administrator authentication required or incorrect secret.",
   "mod_origin_denied": "Request must come from this site.",
-  "mod_rate_limited": "Too many requests. Try again next minute.",
+  "mod_rate_limited": "Too many requests. Try again later.",
   "mod_invalid_fields": "Check the required fields and provide a concrete reason.",
   "mod_invalid_target": "Target not available.",
   "mod_invalid_state": "This action is unavailable in the current state.",
@@ -210,5 +214,21 @@
   "mod_field": "Field",
   "mod_value": "Value",
   "mod_select_rules": "Select applicable provisions",
-  "mod_rules_not_effective": "No provisions are currently effective for ordinary review."
+  "mod_rules_not_effective": "No provisions are currently effective for ordinary review.",
+  "privacyPolicy": "Privacy Policy",
+  "privacySections": [
+    "Orfrums runs on Cloudflare Workers and D1. Cloudflare infrastructure may process IP addresses and connection data. The Orfrums application does not store raw IP addresses in the forum database.",
+    "Ordinary users can participate without an account. D1 stores threads, replies, their identifiers, timestamps and necessary associations. Content can be evicted because of board capacity or hidden or removed through moderation.",
+    "Language and color preferences are saved in your browser. Your browser also saves a per-post ownership token and the server saves a hash for verification. The token proves authorship and supports appeals. Clearing browser data may remove ownership and appeal credentials.",
+    "Administrator and testing access use secure cookies. Administrator sessions last up to eight hours and testing sessions up to 30 minutes. Report and appeal data support moderation and author responses. The public moderation log shows information suitable for public disclosure.",
+    "Temporary abuse prevention identifiers are computed from a server secret and Cloudflare-provided client network information. Thread, reply and report limits are separate. Records expire after 15 or 60 seconds and are subsequently removed by a scheduled task. Identifiers are used only for rate limiting.",
+    "When Turnstile is enabled, thread submission, replies, reports and administrator sign-in require Cloudflare verification. Ordinary browsing does not require a challenge. Cloudflare may process connection and browser information for verification.",
+    "The current system removes some expired records. The full retention policy for formal moderation records and the privacy contact channel await the project owner’s confirmation."
+  ],
+  "ownershipWarning": "Clearing browser data may remove ownership and appeal credentials.",
+  "mod_verification_required": "Complete the security check.",
+  "mod_verification_failed": "Verification failed or expired. Try again.",
+  "mod_verification_unavailable": "Security verification is temporarily unavailable.",
+  "mod_protection_unavailable": "Rate limit protection is temporarily unavailable.",
+  "mod_reply_write_limit": "Site-wide replies per minute"
 }

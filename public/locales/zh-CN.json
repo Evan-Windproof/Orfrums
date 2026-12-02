@@ -70,10 +70,14 @@
     "posting_disabled": "当前部署已关闭发帖。",
     "posting_denied": "发帖仅限已开启测试会话的负责人。",
     "posting_unavailable": "负责人发帖测试暂不可用。",
-    "rate_limited": "已达到发帖频率上限，请一分钟后重试。",
+    "rate_limited": "操作过于频繁，请稍后重试。",
     "request_too_large": "请求体过大。",
     "origin_denied": "请从论坛页面发帖。",
-    "board_not_found": "此板块不可用。"
+    "board_not_found": "此板块不可用。",
+    "verification_required": "请完成安全验证。",
+    "verification_failed": "验证未通过或已过期，请重试。",
+    "verification_unavailable": "安全验证暂不可用，请稍后重试。",
+    "protection_unavailable": "限流服务暂不可用，请稍后重试。"
   },
   "mod_public_log": "公开管理日志",
   "mod_admin": "管理员后台",
@@ -185,7 +189,7 @@
   "mod_admin_unconfigured": "尚未配置管理员访问。",
   "mod_admin_denied": "需要管理员认证，或密钥错误。",
   "mod_origin_denied": "请求必须来自当前站点。",
-  "mod_rate_limited": "请求过于频繁，请稍后再试。",
+  "mod_rate_limited": "操作过于频繁，请稍后重试。",
   "mod_invalid_fields": "请检查必填字段并填写具体理由。",
   "mod_invalid_target": "目标不可用。",
   "mod_invalid_state": "当前状态不允许此操作。",
@@ -210,5 +214,21 @@
   "mod_field": "字段",
   "mod_value": "值",
   "mod_select_rules": "选择适用条款",
-  "mod_rules_not_effective": "当前没有已生效且可用于普通审判的条款。"
+  "mod_rules_not_effective": "当前没有已生效且可用于普通审判的条款。",
+  "privacyPolicy": "隐私政策",
+  "privacySections": [
+    "Orfrums 由 Cloudflare Workers 和 D1 托管。Cloudflare 基础设施可能处理 IP 地址与连接数据。Orfrums 应用不将原始 IP 地址保存到论坛数据库。",
+    "普通用户无需注册。主题、回复及其编号、时间和必要关联信息保存在 D1。内容可能因板块容量限制自动淘汰，也可能经过管理流程隐藏或删除。",
+    "语言和深浅色偏好保存在浏览器。发布时浏览器会保存该帖的所有权令牌，服务端保存用于验证的哈希。令牌可证明原作者身份并用于申辩。清除浏览器数据可能导致所有权和申辩凭证丢失。",
+    "管理员与测试发帖使用安全 Cookie。管理员会话最长 8 小时，测试授权最长 30 分钟。举报和申辩资料用于处理举报、审判和作者回应，公开管理日志只展示适合公开的记录。",
+    "短期反滥用标识使用服务器密钥和 Cloudflare 提供的客户端网络信息计算。应用分别为主题、回复和举报限流。记录在 15 或 60 秒后失效，并由现有定时任务清理。标识仅用于限流。",
+    "启用 Turnstile 时，发布主题、回复、举报和管理员登录需完成 Cloudflare 验证。普通浏览无需验证。Cloudflare 可能处理完成验证所需的连接和浏览器信息。",
+    "现有系统会清理部分到期记录。正式管理记录的完整保留政策及隐私联系渠道待负责人确认。"
+  ],
+  "ownershipWarning": "清除浏览器数据可能导致帖子所有权及申辩凭证丢失。",
+  "mod_verification_required": "请完成安全验证。",
+  "mod_verification_failed": "验证未通过或已过期，请重试。",
+  "mod_verification_unavailable": "安全验证暂不可用，请稍后重试。",
+  "mod_protection_unavailable": "限流服务暂不可用，请稍后重试。",
+  "mod_reply_write_limit": "全站每分钟回复上限"
 }

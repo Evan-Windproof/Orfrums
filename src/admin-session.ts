@@ -1,3 +1,4 @@
+import { ratePolicy, verifyTurnstile, type SecurityEnv } from './security';
 import { error, HttpError, json, method, readJson } from './http';
 import { ownerSecret, securePostingUrl } from './owner-session';
 
@@ -16,7 +17,7 @@ export function sameOrigin(request: Request, url: URL) {
 export async function takeBudget(db: D1Database, name: string, limit: number) {
   return db.prepare(`INSERT INTO moderation_budgets(name,window,used) VALUES(?,unixepoch()/60,1)
     ON CONFLICT(name) DO UPDATE SET used=CASE WHEN window=excluded.window THEN used+1 ELSE 1 END,window=excluded.window
-    WHERE window!=excluded.window OR used < ? RETURNING used`).bind(name,limit).first();
+    WHERE window!=excluded.window OR used < ? RETURNING used,window`).bind(name,limit).first<{used:number;window:number}>();
 }
 
 function secretFor(env: AdminEnv, url: URL) {
@@ -24,7 +25,7 @@ function secretFor(env: AdminEnv, url: URL) {
   return secret && secret !== env.OWNER_POSTING_SECRET ? secret : undefined;
 }
 
-type AdminEnv = { DB: D1Database; ADMIN_SECRET?: string; OWNER_POSTING_SECRET?: string };
+type AdminEnv = SecurityEnv & { ADMIN_SECRET?: string; OWNER_POSTING_SECRET?: string };
 
 async function sessionHash(request: Request, env: AdminEnv, url: URL) {
   const secret = secretFor(env, url);
@@ -56,12 +57,27 @@ export async function adminSession(request: Request, env: AdminEnv, url: URL) {
   }
   const secret = secretFor(env,url);
   if (!secret) return error(503,'admin_unconfigured');
-  if (!await takeBudget(env.DB,'admin_login',8)) return error(429,'rate_limited',{'Retry-After':'60'});
   const body = await readJson(request);
+  await verifyTurnstile(env,url,'admin_login',body.verification);
+  const attempt = await env.DB.prepare(`INSERT INTO moderation_budgets(name,window,used) VALUES('admin_failures',unixepoch()+?,1)
+    ON CONFLICT(name) DO UPDATE SET
+      used=CASE WHEN window<=unixepoch() THEN 1 ELSE used+1 END,
+      window=CASE WHEN window<=unixepoch() THEN excluded.window ELSE window END
+    WHERE window<=unixepoch() OR used<? RETURNING window`)
+    .bind(ratePolicy.adminFailureWindow,ratePolicy.adminFailures).first<{window:number}>();
+  if (!attempt) {
+    const remaining = await env.DB.prepare("SELECT MAX(1,window-unixepoch()) AS seconds FROM moderation_budgets WHERE name='admin_failures'").first<number>('seconds');
+    return error(429,'rate_limited',{'Retry-After':String(remaining ?? 1)});
+  }
   if (typeof body.password !== 'string' || body.password.length > 128 ||
       !crypto.subtle.timingSafeEqual(await digest(secret),await digest(body.password))) return error(403,'admin_denied');
   const token = hex(crypto.getRandomValues(new Uint8Array(32)));
   const hash = hex(await digest(secret + ':' + token));
-  await env.DB.prepare('INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,unixepoch()+1800)').bind(hash).run();
-  return json({ ok:true, data:{} },200,cookie(token,1800));
+  const previous = await sessionHash(request,env,url);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE moderation_budgets SET used=used-1 WHERE name='admin_failures' AND window=?").bind(attempt.window),
+    env.DB.prepare('DELETE FROM admin_sessions WHERE token_hash=?').bind(previous),
+    env.DB.prepare('INSERT INTO admin_sessions(token_hash,expires_at) VALUES(?,unixepoch()+?)').bind(hash,ratePolicy.adminSession),
+  ]);
+  return json({ ok:true, data:{} },200,cookie(token,ratePolicy.adminSession));
 }

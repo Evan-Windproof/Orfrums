@@ -1,9 +1,10 @@
+import { limitClient, verifyTurnstile, type SecurityEnv } from './security';
 import { activeRuleIds, rulesVersion } from './rules';
 import { adminSession, requireAdmin, sameOrigin, takeBudget } from './admin-session';
 import { error, HttpError, json, method, readJson } from './http';
 import { hashOwnershipToken } from './ownership';
 
-type ModerationEnv = Env & { ADMIN_SECRET?: string; OWNER_POSTING_SECRET?: string };
+type ModerationEnv = Env & SecurityEnv & { ADMIN_SECRET?: string; OWNER_POSTING_SECRET?: string };
 const now = "strftime('%Y-%m-%dT%H:%M:%fZ','now')";
 const categories = ['promotion','spam','harassment','privacy','danger','other'];
 const risks = ['privacy','threat','child_safety','malware','legal_safety'];
@@ -45,7 +46,7 @@ export async function effectiveSettings(env: ModerationEnv) {
   const { results } = await env.DB.prepare('SELECT key,value FROM site_settings').all<{key:string;value:string}>();
   return {
     posting_mode: String(env.POSTING_MODE ?? 'closed'), reply_limit: String(env.REPLY_LIMIT ?? '300'),
-    write_limit: '10', report_limit: '20', retention_days: '30',
+    write_limit: '10', reply_write_limit:'30', report_limit: '20', retention_days: '30',
     ...Object.fromEntries(results.map(row => [row.key,row.value])),
   };
 }
@@ -58,6 +59,9 @@ export async function settleReviews(db: D1Database, maintenance = false) {
     return;
   }
   await db.batch([overdue,db.prepare('DELETE FROM admin_sessions WHERE expires_at<=unixepoch()'),
+    db.prepare('DELETE FROM client_limits WHERE expires_at<=unixepoch()'),
+    db.prepare("DELETE FROM moderation_budgets WHERE name IN ('admin_login','reports') AND window < unixepoch()/60-15"),
+    db.prepare("DELETE FROM moderation_budgets WHERE name='admin_failures' AND window <= unixepoch()"),
     db.prepare(`DELETE FROM moderation_cases WHERE target_gone_at IS NOT NULL AND target_gone_at <=
       strftime('%Y-%m-%dT%H:%M:%fZ','now','-' || COALESCE((SELECT value FROM site_settings WHERE key='retention_days'),'30') || ' days')`),
     db.prepare(`DELETE FROM reports WHERE status='resolved' AND created_at < strftime('%Y-%m-%dT%H:%M:%fZ','now','-30 days')`)]);
@@ -101,7 +105,9 @@ async function report(request: Request, env: ModerationEnv, url: URL) {
   const note = field(body.note ?? '',0);
   const requestId = field(body.request_id,36,36);
   if (!/^[a-f0-9-]{36}$/.test(requestId)) throw new HttpError(400,'invalid_fields');
-  if (!await takeBudget(env.DB,'reports',Number((await effectiveSettings(env)).report_limit))) return error(429,'rate_limited');
+  await verifyTurnstile(env,url,'report',body.verification);
+  await limitClient(request,env,url,'report');
+  if (!await takeBudget(env.DB,'reports',Number((await effectiveSettings(env)).report_limit))) return error(429,'rate_limited',{'Retry-After':'60'});
   const [insert, target] = await env.DB.batch([
     env.DB.prepare(`INSERT INTO reports(target_kind,target_id,category,note,request_id)
       SELECT ?,?,?,?,? FROM ${visible[type]} WHERE id=? AND NOT EXISTS (
@@ -264,7 +270,7 @@ async function admin(request: Request,env: ModerationEnv,url: URL) {
   }
   if (section === 'settings') {
     const key = field(body.key,1,30);
-    const limits: Record<string,number> = { reply_limit:1000, write_limit:60, report_limit:120, retention_days:365 };
+    const limits: Record<string,number> = { reply_limit:1000, write_limit:60, reply_write_limit:120, report_limit:120, retention_days:365 };
     const value = key === 'posting_mode' && ['closed','testing','public'].includes(String(body.value))
       ? String(body.value) : Object.hasOwn(limits,key) ? String(number(body.value,limits[key])) : null;
     if (value === null) return error(400,'invalid_fields');

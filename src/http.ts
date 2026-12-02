@@ -1,7 +1,7 @@
 const BODY_LIMIT = 32768;
 
 export class HttpError extends Error {
-  constructor(readonly status: number, code: string) { super(code); }
+  constructor(readonly status: number, code: string, readonly headers?: Record<string,string>) { super(code); }
 }
 
 export function json(data: unknown, status = 200, extra: Record<string, string> = {}) {
