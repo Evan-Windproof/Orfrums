@@ -1,3 +1,4 @@
+import { localTime } from "./time.js";
 import { moderationUI } from './moderation.js';
 
 const select = selector => document.querySelector(selector);
@@ -103,10 +104,9 @@ function missing() {
 function metadata(thread) {
   const group = node('div', null, { class: 'meta' });
   group.append(node('span', `#${thread.id} · ${text('anonymous')}`));
-  const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
   for (const [key, date] of [['published', thread.created_at], ['activity', thread.last_activity_at]]) {
     const field = node('span', `${text(key)} · `);
-    field.append(node('time', format.format(new Date(date)), { datetime: date }));
+    field.append(node('time', localTime(date), { datetime: date }));
     group.append(field);
   }
   group.append(node('span', `${text('replies')} · ${thread.reply_count}`));
@@ -332,13 +332,12 @@ function threadDetail({ thread, board, replies, moderation }) {
   const section = node('section', null, { class: 'thread-replies' });
   section.append(node('h2', `${text('replies')} (${replies.total})`));
   if (replies.target_missing) section.append(node('p', text('missingReference'), { role: 'status' }));
-  const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
   for (const reply of replies.replies) {
     const row = node('article', null, { class: 'thread-row', id: 'r' + reply.id });
     const meta = node('div', null, { class: 'meta' });
     meta.append(link(`#r${reply.id}`, `#r${reply.id}`),
       node('span', text(reply.is_op ? 'anonymousOp' : 'anonymous')),
-      node('time', format.format(new Date(reply.created_at)), { datetime: reply.created_at }),
+      node('time', localTime(reply.created_at), { datetime: reply.created_at }),
       quote('r' + reply.id), mod().reportLink('reply',reply.id));
     row.append(meta, postText(reply.content, references));
     section.append(row);

@@ -66,7 +66,16 @@ const publicCase = `id,target_kind,target_id,thread_id,rule,rule_version,status,
   response_kind,CASE WHEN emergency=0 THEN public_evidence ELSE '' END AS evidence_summary,CASE WHEN emergency=0 THEN public_summary ELSE '' END AS summary,
   CASE WHEN emergency=0 THEN action_reason ELSE '' END AS current_summary,action,target_gone_at`;
 
+function eventDetail(db: D1Database, value: string | null) {
+  return db.prepare(`SELECT id,case_id,target_kind,target_id,rule,rule_version,status,action,summary,started_at,finalized_at,created_at
+    FROM moderation_events WHERE id=?`).bind(number(value)).first();
+}
+
 async function listPublic(db: D1Database, url: URL) {
+  if (url.searchParams.has('event')) {
+    const event = await eventDetail(db, url.searchParams.get('event'));
+    return event ? json({ok:true,data:{event}}) : error(404,'not_found');
+  }
   const before = url.searchParams.has('before') ? number(url.searchParams.get('before')) : Number.MAX_SAFE_INTEGER;
   const thread = url.searchParams.has('thread') ? number(url.searchParams.get('thread')) : null;
   const caseId = url.searchParams.has('case') ? number(url.searchParams.get('case')) : null;
@@ -128,6 +137,8 @@ async function startCase(env: ModerationEnv, body: Record<string,unknown>) {
   const version = identifier(body.version);
   const reason = specific(body.reason);
   const evidence = field(body.evidence);
+  const reportId = body.report_id == null ? null : number(body.report_id);
+  if (reportId !== null && body.action !== 'start') throw new HttpError(400,'invalid_fields');
   const urgent = body.action === 'hide' || body.action === 'purge';
   const risk = urgent ? field(body.risk,1,30) : '';
   if (urgent && !risks.includes(risk)) throw new HttpError(400,'invalid_fields');
@@ -149,10 +160,11 @@ async function startCase(env: ModerationEnv, body: Record<string,unknown>) {
   }
   const table = tables[type];
   const row = await env.DB.prepare(`INSERT INTO moderation_cases(target_kind,target_id,thread_id,owner_hash,
-    status,emergency,rule,rule_version,reason,evidence,public_summary,public_evidence,action,finalized_at)
+    status,emergency,rule,rule_version,reason,evidence,public_summary,public_evidence,action,finalized_at,report_id)
     SELECT ?,id,${type === 'thread' ? 'id' : 'thread_id'},${purge ? 'NULL' : 'ownership_token_hash'},?,?,?,?,?,?,?,?,?,${purge ? now : 'NULL'}
-    FROM ${table} WHERE id=? AND COALESCE(moderation_state,${type==='thread' ? 'status' : "'normal'"})='normal'
-    RETURNING id`).bind(type,status,urgent?1:0,rule,version,reason,purge?'':evidence,summary,publicEvidence,action,id).first<{id:number}>();
+    , ?
+    FROM ${table} WHERE id=? AND (? IS NULL OR EXISTS(SELECT 1 FROM reports WHERE id=? AND target_kind=? AND target_id=? AND status='pending')) AND COALESCE(moderation_state,${type==='thread' ? 'status' : "'normal'"})='normal'
+    RETURNING id`).bind(type,status,urgent?1:0,rule,version,reason,purge?'':evidence,summary,publicEvidence,action,reportId,id,reportId,reportId,type,id).first<{id:number}>();
   if (!row) return error(409,'invalid_state');
   return json({ok:true,data:row},201);
 }
@@ -197,19 +209,25 @@ async function admin(request: Request,env: ModerationEnv,url: URL) {
     if (section === 'target') {
       const type = kind(url.searchParams.get('kind'));
       const id = number(url.searchParams.get('id'));
-      const row = await db.prepare(`SELECT id,content FROM ${tables[type]} WHERE id=?`).bind(id).first();
+      const row = await db.prepare(`SELECT id,${type==='thread'?'id':'thread_id'} AS thread_id,content FROM ${tables[type]} WHERE id=?`).bind(id).first();
       return row ? json({ok:true,data:row}) : error(404,'invalid_target');
+    }
+    if (section === 'log' && url.searchParams.has('event')) {
+      const event = await eventDetail(db,url.searchParams.get('event'));
+      return event ? json({ok:true,data:{event}}) : error(404,'not_found');
     }
     if (section === 'settings') return json({ok:true,data:await effectiveSettings(env)});
     const queries: Record<string,string> = {
-      threads: 'SELECT id,board_id,title,COALESCE(moderation_state,status) AS status,created_at FROM threads',
-      replies: 'SELECT id,thread_id,COALESCE(moderation_state,\'normal\') AS status,created_at FROM replies',
-      reports: 'SELECT id,target_kind,target_id,category,note,status,created_at FROM reports',
+      threads: "SELECT t.id,t.board_id,t.title,COALESCE(t.moderation_state,t.status) AS status,t.created_at,(SELECT MAX(id) FROM moderation_cases c WHERE c.target_kind='thread' AND c.target_id=t.id AND c.status IN ('locked','hidden')) AS active_case FROM threads t",
+      replies: "SELECT r.id,r.thread_id,COALESCE(r.moderation_state,'normal') AS status,r.created_at,(SELECT MAX(id) FROM moderation_cases c WHERE c.target_kind='reply' AND c.target_id=r.id AND c.status IN ('locked','hidden')) AS active_case FROM replies r",
+      reports: 'SELECT id,target_kind,target_id,category,note,status,outcome,created_at FROM reports',
       cases: 'SELECT id,target_kind,target_id,thread_id,status,rule,rule_version,reason,evidence,public_summary,started_at,deadline_at,response_kind,response_body,action,action_reason,action_detail FROM moderation_cases',
       log: 'SELECT * FROM moderation_events',
     };
     if (!Object.hasOwn(queries,section)) return error(404,'not_found');
-    const { results } = await db.prepare(queries[section]+' WHERE id<? ORDER BY id DESC LIMIT 51').bind(before).all<{id:number}>();
+    const target = section === 'cases' && url.searchParams.has('target');
+    const query = queries[section]+' WHERE id<?'+(target?' AND target_kind=? AND target_id=?':'')+' ORDER BY id DESC LIMIT 51';
+    const { results } = await db.prepare(query).bind(...(target ? [before,kind(url.searchParams.get('kind')),number(url.searchParams.get('target'))] : [before])).all<{id:number}>();
     return json({ok:true,data:{rows:results.slice(0,50),next:results.length>50?results[49].id:null}});
   }
   if (request.method !== 'POST') return method('GET, POST');
@@ -220,9 +238,12 @@ async function admin(request: Request,env: ModerationEnv,url: URL) {
   }
   if (section === 'reports') {
     const id = number(body.id);
+    const outcome = body.action === 'dismiss' ? 'dismissed' : body.action == null || body.action === 'resolve' ? 'handled' : null;
+    if (!outcome) return error(400,'invalid_fields');
     const result = await db.batch([
-      db.prepare("UPDATE reports SET status='resolved' WHERE id=? AND status='pending'").bind(id),
-      db.prepare("INSERT INTO moderation_events(status,action,summary) SELECT 'resolved','report_resolved','' WHERE changes()=1"),
+      db.prepare("UPDATE reports SET status='resolved',outcome=? WHERE id=? AND status='pending'").bind(outcome,id),
+      db.prepare("INSERT INTO moderation_events(status,action,summary) SELECT 'resolved',?,'' WHERE changes()=1")
+        .bind(outcome==='dismissed'?'report_dismissed':'report_resolved'),
     ]);
     return result[0].meta.changes ? json({ok:true,data:{}}) : error(409,'invalid_state');
   }
