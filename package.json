@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "types": "wrangler types",
-    "check": "npm run types && tsc --noEmit",
+    "check": "npm run build:rules && npm run types && tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "deploy": "wrangler deploy"
+    "deploy": "npm run build:rules && wrangler deploy",
+    "build:rules": "node scripts/build-rules.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

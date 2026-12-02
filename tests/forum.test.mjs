@@ -503,3 +503,35 @@ test('moderation authentication, case timeline, reports, safe hiding, and retent
   assert.equal((await request('/api/admin/session',undefined,{method:'DELETE',cookie:adminCookie})).status,200);
   assert.equal((await worker.fetch('/api/admin/overview',{headers:{Cookie:adminCookie}})).status,403);
 });
+
+test('draft rules are complete, versioned and unavailable as a normal review basis', async t => {
+  const rules = JSON.parse(readFileSync(new URL('../public/rules/v1.0.json',import.meta.url),'utf8'));
+  const ids = language => rules[language].chapters.flatMap(chapter => chapter.clauses.map(clause => clause.id));
+  assert.equal(ids('zh-CN').length,71);
+  assert.deepEqual(ids('zh-CN'),ids('en'));
+  assert.equal(rules.en.effectiveDate,null);
+  assert.match(rules.en.chapters[7].clauses.find(rule=>rule.id==='8.8').body,/remains to be determined/);
+  assert.match(rules['zh-CN'].chapters[7].clauses.find(rule=>rule.id==='8.16').body,/另行制定/);
+  const directory = mkdtempSync(join(tmpdir(),'orfrums-rules-'));
+  let worker;
+  t.after(async()=>{ await worker?.stop(); rmSync(directory,{recursive:true,force:true}); });
+  run('d1','migrations','apply','DB','--local','--persist-to',directory);
+  const adminKey = randomBytes(32).toString('hex');
+  worker = await start(directory,'testing',key,300,adminKey);
+  const session = await worker.fetch('/api/admin/session',{
+    method:'POST', headers:{Origin:worker.origin,'Content-Type':'application/json'},
+    body:JSON.stringify({password:adminKey}),
+  });
+  const cookie = session.headers.get('Set-Cookie').split(';')[0];
+  const post = async rules => worker.fetch('/api/admin/cases',{
+    method:'POST', headers:{Origin:worker.origin,Cookie:cookie,'Content-Type':'application/json'},
+    body:JSON.stringify({kind:'thread',id:1,action:'start',rules,rule:'4.3',version:'v1.0',
+      reason:'Specific verification reason.',evidence:'Evidence fixture.',
+      summary:'Public verification summary.',public_evidence:'Public evidence summary.'}),
+  });
+  const unavailable = await post(['4.3']);
+  assert.equal(unavailable.status,400);
+  assert.equal((await unavailable.json()).error.code,'rules_not_effective');
+  assert.equal((await post(['4.3','8.8'])).status,400);
+  assert.equal((await result(worker,'/api/moderation')).data.rows.length,0);
+});
