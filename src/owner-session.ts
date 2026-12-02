@@ -14,7 +14,9 @@ function signingKey(secret: string) {
   return crypto.subtle.importKey('raw', encoder.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign', 'verify']);
 }
 
-export function ownerSecret(value: string | undefined) {
+export function ownerSecret(value: string | undefined, url: URL) {
+  const loopback = ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
+  if (url.protocol !== 'https:' && !loopback) return undefined;
   return value && /^[A-Za-z0-9_-]{32,128}$/.test(value) ? value : undefined;
 }
 
