@@ -20,7 +20,7 @@ function run(...args) {
 }
 
 async function start(state, mode, secret, replyLimit = 300, adminKey) {
-  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state, '--var', `POSTING_MODE:${mode}`, '--var', `REPLY_LIMIT:${replyLimit}`];
+  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state, '--var', `POSTING_MODE:${mode}`, '--var', `REPLY_LIMIT:${replyLimit}`, '--var', 'TURNSTILE_MODE:off'];
   if (adminKey) args.push('--var', `ADMIN_SECRET:${adminKey}`);
   if (secret) args.push('--var', `OWNER_POSTING_SECRET:${secret}`);
   const worker = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -534,4 +534,37 @@ test('draft rules are complete, versioned and unavailable as a normal review bas
   assert.equal((await unavailable.json()).error.code,'rules_not_effective');
   assert.equal((await post(['4.3','8.8'])).status,400);
   assert.equal((await result(worker,'/api/moderation')).data.rows.length,0);
+});
+
+test('admin authentication throttles parallel failures, rotates sessions and denies expired sessions', async t => {
+  const directory = mkdtempSync(join(tmpdir(),'orfrums-admin-security-'));
+  let worker;
+  t.after(async()=>{ await worker?.stop(); rmSync(directory,{recursive:true,force:true}); });
+  run('d1','migrations','apply','DB','--local','--persist-to',directory);
+  const adminKey = randomBytes(32).toString('hex');
+  worker = await start(directory,'testing',key,300,adminKey);
+  const login = (password, cookie) => worker.fetch('/api/admin/session',{
+    method:'POST',headers:{Origin:worker.origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},
+    body:JSON.stringify({password}),
+  });
+  const first = await login(adminKey);
+  const cookie = first.headers.get('Set-Cookie').split(';')[0];
+  assert.match(first.headers.get('Set-Cookie'),/Max-Age=28800/);
+  const second = await login(adminKey,cookie);
+  const secondCookie = second.headers.get('Set-Cookie').split(';')[0];
+  assert.notEqual(cookie,secondCookie);
+  assert.equal((await worker.fetch('/api/admin/session',{headers:{Cookie:cookie}})).status,403);
+  const failures = await Promise.all(Array.from({length:7},()=>login('invalid-fixture')));
+  assert.equal(failures.filter(r=>r.status===403).length,5);
+  assert.equal(failures.filter(r=>r.status===429).length,2);
+  assert.equal((await login(adminKey)).status,429);
+  const page = await worker.fetch('/admin');
+  assert.equal(page.headers.get('Cache-Control'),'no-store');
+  assert.match(page.headers.get('Content-Security-Policy'),/frame-src https:\/\/challenges.cloudflare.com/);
+  assert.equal((await worker.fetch('/privacy')).status,200);
+  await worker.stop();
+  worker = undefined;
+  run('d1','execute','DB','--local','--persist-to',directory,'--command','UPDATE admin_sessions SET expires_at=unixepoch()-1');
+  worker = await start(directory,'testing',key,300,adminKey);
+  assert.equal((await worker.fetch('/api/admin/session',{headers:{Cookie:secondCookie}})).status,403);
 });

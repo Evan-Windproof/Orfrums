@@ -1,6 +1,6 @@
 import { localTime } from "./time.js";
 
-export function moderationUI({ node, link, text, api, language, rules }) {
+export function moderationUI({ node, link, text, api, language, verification, rules }) {
   const translate = key => text('mod_' + key) || key;
   const json = (method, data, headers = {}) => ({
     method, headers: { 'Content-Type': 'application/json', ...headers },
@@ -88,7 +88,7 @@ export function moderationUI({ node, link, text, api, language, rules }) {
     return [node('h1',`${translate('report')} #${targetLabel(kind,id)}`),
       node('p',translate('report_help')),
       form([['category',categories],['note','optional']], 'report', async (values, element) => {
-        await api('/api/reports',json('POST',{...values,kind,id,request_id}));
+        await api('/api/reports',json('POST',{...values,kind,id,request_id,verification:await verification(element,'report')}));
         element.replaceChildren(node('p',translate('saved'),{role:'status'}));
       })];
   }
@@ -156,8 +156,8 @@ export function moderationUI({ node, link, text, api, language, rules }) {
 
   function adminPage(data, section) {
     const heading = node('h1',translate('admin'));
-    if (!data) return [heading, form([['password','password']], 'login', async values => {
-      await api('/api/admin/session',json('POST',values));
+    if (!data) return [heading, form([['password','password']], 'login', async (values, element) => {
+      await api('/api/admin/session',json('POST',{...values,verification:await verification(element,'admin_login')}));
       location.assign('/admin');
     })];
     const nav = node('nav',null,{class:'moderation-nav'});

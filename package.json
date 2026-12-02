@@ -11,6 +11,7 @@
     "build:rules": "node scripts/build-rules.mjs"
   },
   "devDependencies": {
+    "esbuild": "0.28.2",
     "typescript": "^7.0.2",
     "wrangler": "^4.170.0"
   }

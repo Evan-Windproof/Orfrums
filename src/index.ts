@@ -1,3 +1,4 @@
+import { limitClient, securitySettings, verifyTurnstile, type SecurityEnv } from './security';
 import { error, HttpError, json, method, readJson } from './http';
 import { moderationApi, settleReviews, effectiveSettings } from './moderation';
 import { createReply, listReplies, replyLimit } from './replies';
@@ -6,10 +7,10 @@ import { createThread, getThread, listThreads, MAX_PAGES } from './threads';
 
 import { hasOwnerSession, openOwnerSession, ownerSecret, securePostingUrl } from './owner-session';
 
-type ForumEnv = Env & { OWNER_POSTING_SECRET?: string; ADMIN_SECRET?: string };
+type ForumEnv = Env & SecurityEnv & { OWNER_POSTING_SECRET?: string; ADMIN_SECRET?: string };
 
 const headers = {
-  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
   'X-Frame-Options': 'DENY',
@@ -34,12 +35,12 @@ async function readPost(request: Request, reply = false) {
 
   const ownershipHash = body.ownership_hash;
   if (ownershipHash !== undefined && !isOwnershipHash(ownershipHash)) throw new HttpError(400, 'invalid_ownership');
-  if (reply) return { content: body.content.trim(), title: null, requestId: body.request_id, ownershipHash };
+  if (reply) return { content: body.content.trim(), title: null, requestId: body.request_id, ownershipHash, verification: body.verification };
   const title = body.title ?? '';
   if (typeof title !== 'string' || !title.isWellFormed() || /[\x00-\x1f\x7f]/.test(title) || Array.from(title).length > 120) {
     throw new HttpError(400, 'invalid_title');
   }
-  return { title: title.trim() || null, content: body.content.trim(), ownershipHash, requestId: undefined };
+  return { title: title.trim() || null, content: body.content.trim(), ownershipHash, requestId: undefined, verification: body.verification };
 }
 
 function postingMode(value: unknown) {
@@ -58,6 +59,10 @@ async function authorizePost(request: Request, env: ForumEnv, url: URL) {
 
 async function api(request: Request, env: ForumEnv, url: URL) {
   const { pathname } = url;
+  if (pathname === '/api/security') {
+    if (request.method !== 'GET') return method('GET');
+    return json({ ok:true,data:securitySettings(env) });
+  }
   const moderated = await moderationApi(request, env, url);
   if (moderated) return moderated;
   if (pathname === '/api/boards') {
@@ -76,7 +81,9 @@ async function api(request: Request, env: ForumEnv, url: URL) {
     if (!record) return error(404, 'board_not_found');
     const { id, ...publicBoard } = record;
     if (posting) {
-      const { title, content, ownershipHash } = await readPost(request);
+      const { title, content, ownershipHash, verification } = await readPost(request);
+      await verifyTurnstile(env,url,'thread',verification);
+      await limitClient(request,env,url,'thread');
       const thread = await createThread(env.DB, id, title, content, ownershipHash);
       if (!thread) throw new Error('Missing inserted thread');
       return json({ ok: true, data: thread }, 201, { Location: `/threads/${thread.id}` });
@@ -103,8 +110,10 @@ async function api(request: Request, env: ForumEnv, url: URL) {
     }
     if (request.method !== 'POST') return method('GET, POST');
     await authorizePost(request, env, url);
-    const { content, requestId, ownershipHash } = await readPost(request, true);
+    const { content, requestId, ownershipHash, verification } = await readPost(request, true);
     if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId)) return error(400, 'invalid_request_id');
+    await verifyTurnstile(env,url,'reply',verification);
+    await limitClient(request,env,url,'reply');
     const ownerHash = await hashOwnershipToken(request.headers.get('X-Thread-Ownership'));
     const { inserted, existing, status } = await createReply(env.DB, id, content, requestId, replyLimit((await effectiveSettings(env)).reply_limit), ownerHash, ownershipHash);
     if (!status) return error(404, 'thread_not_found');
@@ -130,7 +139,7 @@ async function page(request: Request, env: ForumEnv, url: URL) {
 
   const board = url.pathname.match(boardPage);
   const thread = url.pathname.match(threadPage);
-  let exists = ['/', '/boards', '/rules', '/about', '/admin', '/moderation', '/report'].includes(url.pathname);
+  let exists = ['/', '/boards', '/rules', '/about', '/admin', '/moderation', '/report', '/privacy'].includes(url.pathname);
   if (board) {
     exists = Boolean(await env.DB.prepare('SELECT 1 FROM boards WHERE slug = ?').bind(board[1]).first());
   } else if (thread && Number.isSafeInteger(Number(thread[1]))) {
@@ -139,7 +148,7 @@ async function page(request: Request, env: ForumEnv, url: URL) {
   const asset = await env.ASSETS.fetch(new Request(new URL('/', url), { method: request.method }));
   return new Response(asset.body, {
     status: exists ? asset.status : 404,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' },
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': url.pathname === '/admin' || thread ? 'no-store' : 'no-cache' },
   });
 }
 
@@ -152,14 +161,14 @@ export default {
     const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
     let response;
     try {
-      if (isApi && url.pathname !== '/api/boards') await settleReviews(env.DB);
+      if (isApi && url.pathname !== '/api/boards' && url.pathname !== '/api/security') await settleReviews(env.DB);
       response = await (url.pathname === '/_owner/test-session'
         ? openOwnerSession(request, url, postingMode((await effectiveSettings(env)).posting_mode) === 'testing'
           ? ownerSecret(env.OWNER_POSTING_SECRET, url) : undefined)
         : isApi ? api(request, env, url) : page(request, env, url));
     } catch (cause) {
       if (cause instanceof HttpError) {
-        response = error(cause.status, cause.message);
+        response = error(cause.status, cause.message, cause.headers);
       } else if (cause instanceof Error && cause.message.includes('posting_budget_exceeded')) {
         response = error(429, 'rate_limited', { 'Retry-After': '60' });
       } else {

@@ -1,3 +1,4 @@
+import { verifySubmission } from './security.js';
 import { localTime } from "./time.js";
 import { moderationUI } from './moderation.js';
 
@@ -59,6 +60,10 @@ async function api(url, options) {
   return result.data;
 }
 
+function verification(form, action) {
+  return verifySubmission(form,action,language,()=>api('/api/security'));
+}
+
 function chrome() {
   document.documentElement.lang = language;
   const nav = select('#navigation');
@@ -74,7 +79,7 @@ function chrome() {
   languageButton.textContent = language === 'en' ? '中文' : 'English';
   languageButton.lang = language === 'en' ? 'zh-CN' : 'en';
   updateThemeLabel();
-  select('#footer').replaceChildren(node('span', `Orfrums · ${text('footer')}`), link(text('rules'), '/rules'));
+  select('#footer').replaceChildren(node('span', `Orfrums · ${text('footer')}`), link(text('rules'), '/rules'), link(text('privacyPolicy'),'/privacy'));
 }
 
 function name(board) {
@@ -207,10 +212,11 @@ function postForm(board, draft) {
       const token = crypto.getRandomValues(new Uint8Array(32));
       const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
       const hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', token)));
+      const verified = await verification(form,'thread');
       const data = await api(`/api${base}/threads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.value, content: content.value, ownership_hash: hash }),
+        body: JSON.stringify({ title: title.value, content: content.value, ownership_hash: hash, verification: verified }),
       });
       try { localStorage.setItem(`orfrums-owner-${data.id}`, hex(token)); } catch { /* Posting still succeeded. */ }
       location.assign(`/threads/${data.id}`);
@@ -224,12 +230,13 @@ function postForm(board, draft) {
 }
 
 let rulesCatalog;
-const mod = () => moderationUI({node,link,text,api,language,rules:rulesCatalog?.[language]});
+const mod = () => moderationUI({node,link,text,api,language,verification,rules:rulesCatalog?.[language]});
 
 function ruleNotice() {
   const paragraph = node('p');
   if (language === 'zh-CN') paragraph.append('发布内容即表示你同意遵守 Orfrums ',link('社区规则','/rules'),'。');
   else paragraph.append('By posting, you agree to follow the Orfrums ',link('Community Rules','/rules'),'.');
+  paragraph.append(' ', node('small',text('ownershipWarning')));
   return paragraph;
 }
 
@@ -376,9 +383,10 @@ function threadDetail({ thread, board, replies, moderation }) {
       if (!replyAttempt.owner) replyAttempt.owner = hex(replyOwner);
       const rawOwner = Uint8Array.from(replyAttempt.owner.match(/../g), value => parseInt(value, 16));
       const ownershipHash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', rawOwner)));
+      const verified = await verification(form,'reply');
       const reply = await api(`/api${root}/replies`, {
         method: 'POST', headers,
-        body: JSON.stringify({ content: replyAttempt.content, request_id: replyAttempt.id, ownership_hash: ownershipHash }),
+        body: JSON.stringify({ content: replyAttempt.content, request_id: replyAttempt.id, ownership_hash: ownershipHash, verification: verified }),
       });
       try { localStorage.setItem(`orfrums-reply-owner-${reply.id}`, replyAttempt.owner); } catch { /* Reply still succeeded. */ }
       replyDraft = '';
@@ -432,6 +440,11 @@ function threadDetail({ thread, board, replies, moderation }) {
 }
 
 function render(data, draft) {
+  if (path === '/privacy') {
+    const section = node('div',null,{class:'prose'});
+    for (const passage of strings.privacySections) section.append(node('p',passage));
+    return [heading(text('privacyPolicy')),section];
+  }
   if (path === '/moderation') return mod().publicPage(data,new URLSearchParams(location.search));
   if (path === '/admin') return mod().adminPage(data.data,data.section);
   if (path === '/report') return mod().reportPage();

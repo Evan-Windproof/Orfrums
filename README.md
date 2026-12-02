@@ -78,7 +78,7 @@ JSON responses use `{ok:true,data:...}` or `{ok:false,error:{code:...}}`. Body t
 - `GET /api/threads/:id/replies?page=1` returns 12 replies per page in chronological order. Use `?target=123` to resolve a reply to its page.
 - `POST /api/threads/:id/replies` takes `{content, request_id}`. Use a fresh UUID for each new reply and reuse it when retrying the same submission. A replay does not bump the thread. Optionally send the original thread proof in `X-Thread-Ownership` to receive a verified OP badge.
 - `>>t123` 引用本主题，`>>r123` 或 `>>123` 引用本主题内的回复。使用创建主题时的同一浏览器和站点才能识别 OP。清除浏览器存储会失去本地凭证。
-- `REPLY_LIMIT` 的默认值为 300，可配置为 1 至 1000。主题和回复共用现有每分钟写入配额。已达到上限或锁定的主题拒绝新增回复。
+- `REPLY_LIMIT` 的默认值为 300，可配置为 1 至 1000。主题和回复分别使用每分钟写入配额。已达到上限或锁定的主题拒绝新增回复。
 
 ## 验证 / Verification
 
@@ -96,7 +96,7 @@ Integration tests run Wrangler and local D1 in a temporary directory. For remote
 
 ## 管理与审判 / Administration and review
 
-- 管理后台位于 `/admin`，公开日志位于 `/moderation`。设置独立的 `ADMIN_SECRET` 后，使用该密钥登录后台。请使用密码管理器生成至少 32 个随机字母、数字、下划线或连字符，建议使用 64 字符十六进制密钥。`OWNER_POSTING_SECRET` 仅供发帖测试，两个密钥必须不同。管理会话最长 30 分钟，退出会撤销当前会话，轮换密钥会撤销旧会话。
+- 管理后台位于 `/admin`，公开日志位于 `/moderation`。设置独立的 `ADMIN_SECRET` 后，使用该密钥登录后台。请使用密码管理器生成至少 32 个随机字母、数字、下划线或连字符，建议使用 64 字符十六进制密钥。`OWNER_POSTING_SECRET` 仅供发帖测试，两个密钥必须不同。管理会话最长 8 小时，退出会撤销当前会话，轮换密钥会撤销旧会话。
 - Set the separate `ADMIN_SECRET` in **Workers & Pages → orfrums → Settings → Variables and Secrets**, as a Secret. A privately generated 64-character hexadecimal value is recommended. From an authenticated Wrangler terminal, use `npx wrangler secret put ADMIN_SECRET`. Use that secret at `/admin`. Keep production posting in `testing`.
 - 普通审判使用服务器 UTC 时间，回应期限为 24 小时。每五分钟运行一次定时检查，API 同时核对到期情况。普通争议提交申辩后会保留在等待复审，管理员可以撤销或记录复审理由。
 - Public summaries and evidence descriptions must be redacted. Use a rule identifier and version that actually apply. Any verification rules must be marked `TEST-ONLY`. Emergency public events contain an action and risk category, with private notes kept separate. Use immediate deletion for material that cannot be retained safely, and write only a safe description of the reason.
@@ -108,3 +108,9 @@ Integration tests run Wrangler and local D1 in a temporary directory. For remote
 Community Rules v1.0 is a draft. Its effective date requires the project owner's confirmation. The source documents are [简体中文](docs/rules/v1.0/zh-CN.md) and [English](docs/rules/v1.0/en.md). The server rejects new ordinary reviews until an applicable rule version is effective. Emergency safety actions continue to use the existing separate process.
 
 规则的生效日期和待完善条款记录在 `docs/rules/v1.0/metadata.json`。更新前须获得项目负责人确认。执行 `npm run build:rules` 从双语 Markdown 生成网站和服务端规则数据。更新规则时保留已发布版本和历史案件的原始规则编号及版本。
+
+## Phase 5 security settings
+
+The production Worker uses `TURNSTILE_MODE=required`. Configure its managed widget for the exact production hostname and set the Worker bindings `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET`. Set an independent random `RATE_LIMIT_SECRET` of at least 32 characters. Keep the two secrets out of source control. Local Wrangler tests explicitly set `TURNSTILE_MODE=off`; required mode fails closed if verification is unavailable.
+
+The application uses a 60-second thread cooldown, 15-second reply cooldown and 60-second report cooldown per client. The separate site-wide defaults are 10 threads, 30 replies and 20 reports per UTC minute. Administrator authentication allows five failed attempts in a 15-minute window starting at the first attempt and sessions last eight hours. Site-wide limits can throttle legitimate traffic during bursts, and people sharing a network may share a cooldown. The existing five-minute cron removes expired client cooldown rows without deleting formal moderation events. See [/privacy](/privacy) for the app and hosting data practices.
