@@ -1,0 +1,182 @@
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { once } from 'node:events';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+
+const cli = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
+const key = 'orfrums-integration-test-key-0123456789';
+const board = '/api/boards/general/threads';
+const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
+
+function run(...args) {
+  execFileSync(process.execPath, [cli, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
+}
+
+async function start(state, writable) {
+  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state];
+  if (writable) args.push('--var', `POSTING_KEY:${key}`);
+  const worker = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
+  let output = '';
+  const closed = once(worker, 'close');
+  const stop = async () => {
+    if (worker.exitCode === null) worker.kill();
+    await closed;
+  };
+  for (const stream of [worker.stdout, worker.stderr]) stream.on('data', data => { output += data; });
+
+  try {
+    for (let attempt = 0; attempt < 200; attempt++) {
+      const address = output.match(/Ready on (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
+      if (address) return { fetch: (path, options) => fetch(address + path, options), stop };
+      if (worker.exitCode !== null) break;
+      await delay(100);
+    }
+    throw new Error(output || 'Wrangler did not become ready.');
+  } catch (error) {
+    await stop();
+    throw error;
+  }
+}
+
+function post(worker, content, { title, token = key, headers = {} } = {}) {
+  return worker.fetch(board, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...headers },
+    body: JSON.stringify({ content, title }),
+  });
+}
+
+async function result(worker, path, status = 200) {
+  const response = await worker.fetch(path);
+  assert.equal(response.status, status);
+  return response.json();
+}
+
+test('Phase 1 Worker, D1, and Static Assets', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'orfrums-test-'));
+  const state = join(directory, 'state');
+  let worker;
+  t.after(async () => {
+    await worker?.stop();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  run('d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', state);
+  worker = await start(state, false);
+
+  await t.test('public pages, database-backed boards, and read-only default', async () => {
+    for (const page of ['/', '/boards', '/boards/tech', '/boards/tech/new', '/rules', '/about', '/js/forum.js', '/locales/zh-CN.json']) {
+      const response = await worker.fetch(page);
+      assert.equal(response.status, 200, page);
+      assert.match(response.headers.get('Content-Security-Policy'), /frame-ancestors 'none'/);
+      assert.match(response.headers.get('Content-Type'), /html|javascript|json/);
+    }
+    for (const page of ['/missing', '/boards/missing', '/threads/99999']) {
+      assert.equal((await worker.fetch(page)).status, 404, page);
+    }
+    const { data } = await result(worker, '/api/boards');
+    assert.deepEqual(data.boards.map(row => row.slug), ['general', 'tech', 'ai', 'pol', 'art', 'projects', 'meta']);
+    const denied = await post(worker, 'Test');
+    assert.equal(denied.status, 403);
+    assert.equal((await denied.json()).error.code, 'posting_disabled');
+    await result(worker, '/api/admin', 403);
+    await result(worker, `${board}?page=11`, 400);
+    await result(worker, `${board}?page=1&page=2`, 400);
+  });
+
+  await worker.stop();
+  worker = undefined;
+  const migration = readFileSync(new URL('../migrations/0001_forum.sql', import.meta.url), 'utf8');
+  const trigger = migration.slice(migration.indexOf('CREATE TRIGGER threads_posting_budget'));
+  const fixture = join(directory, 'seed.sql');
+  writeFileSync(fixture, `
+    DROP TRIGGER threads_posting_budget;
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 120)
+    INSERT INTO threads (board_id, content, created_at, last_activity_at, ownership_token_hash)
+    SELECT (SELECT id FROM boards WHERE slug = 'general'), 'Fixture ' || i,
+      '2020-01-01T00:00:00.000Z', '2020-01-01T00:00:00.000Z', 'fixture' FROM n;
+    UPDATE threads SET last_activity_at = '2020-01-02T00:00:00.000Z' WHERE id = 1;
+    INSERT INTO replies (thread_id, content, ownership_token_hash) VALUES (2, 'Fixture reply', 'fixture');
+    ${trigger}
+  `);
+  run('d1', 'execute', 'DB', '--local', '--persist-to', state, '--file', fixture);
+  worker = await start(state, true);
+
+  await t.test('authorized anonymous writes validate Unicode, origin, and request size', async () => {
+    assert.equal((await post(worker, 'Test', { token: 'wrong' })).status, 403);
+    assert.equal((await post(worker, 'Test', { headers: { Origin: 'https://example.invalid' } })).status, 403);
+    assert.equal((await post(worker, '　\n ')).status, 400);
+    assert.equal((await post(worker, '😀'.repeat(2001))).status, 400);
+    assert.equal((await post(worker, 'a'.repeat(33000))).status, 413);
+    assert.equal((await post(worker, 'Text', { title: 'a'.repeat(121) })).status, 400);
+    assert.equal((await worker.fetch(board, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: new ReadableStream({ start(controller) {
+        controller.enqueue(new Uint8Array(18000).fill(32));
+        controller.enqueue(new Uint8Array(18000).fill(32));
+        controller.close();
+      } }),
+      duplex: 'half',
+    })).status, 413);
+  });
+
+  let persisted;
+  await t.test('concurrent inserts evict by activity and ID within the 120-thread cap', async () => {
+    const before = (await result(worker, board)).data;
+    assert.equal(before.threads[0].id, 1);
+    assert.equal(before.threads[1].id, 120);
+    assert.equal((await result(worker, '/api/threads/2')).data.reply_count, 1);
+    const special = "<b>plain</b> | O’Reilly | ' -- https://example.org/path";
+    const responses = await Promise.all([post(worker, special), post(worker, '😀'.repeat(2000))]);
+    for (const response of responses) assert.equal(response.status, 201, await response.clone().text());
+    const created = await Promise.all(responses.map(response => response.json()));
+    persisted = created[0].data.id;
+    assert.deepEqual(Object.keys(created[0].data), ['id']);
+    const detail = (await result(worker, `/api/threads/${persisted}`)).data;
+    assert.equal(detail.content, special);
+    assert.equal('ownership_token_hash' in detail, false);
+    await result(worker, '/api/threads/2', 404);
+    await result(worker, '/api/threads/3', 404);
+
+    const ids = new Set();
+    for (let page = 1; page <= 10; page++) {
+      const { data } = await result(worker, `${board}?page=${page}`);
+      assert.equal(data.threads.length, 12);
+      assert.equal(data.pages, 10);
+      assert.equal(data.total, 120);
+      for (const thread of data.threads) ids.add(thread.id);
+    }
+    assert.equal(ids.size, 120);
+    assert(ids.has(1) && ids.has(4) && ids.has(persisted));
+  });
+
+  await t.test('rate limit rejects excess writes', async () => {
+    const remaining = 60000 - Date.now() % 60000;
+    if (remaining < 3000) await delay(remaining + 50);
+    const attempts = await Promise.all(Array.from({ length: 12 }, () => post(worker, 'Rate limit fixture')));
+    assert(attempts.some(response => response.status === 201));
+    const limited = attempts.filter(response => response.status === 429);
+    assert(limited.length >= 2);
+    assert.equal(limited[0].headers.get('Retry-After'), '60');
+  });
+
+  await worker.stop();
+  worker = undefined;
+  const integrity = join(directory, 'integrity.sql');
+  writeFileSync(integrity, "SELECT COUNT(*) AS orphan_count FROM replies LEFT JOIN threads ON threads.id = replies.thread_id WHERE threads.id IS NULL;");
+  const output = execFileSync(process.execPath, [cli, 'd1', 'execute', 'DB', '--local', '--persist-to',
+    state, '--file', integrity, '--json'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  assert.equal(JSON.parse(output)[0].results[0].orphan_count, 0);
+
+  worker = await start(state, false);
+  await t.test('threads persist across restarts', async () => {
+    const detail = await result(worker, `/api/threads/${persisted}`);
+    assert.equal(detail.data.id, persisted);
+    assert.equal((await result(worker, board)).data.total, 120);
+  });
+});
