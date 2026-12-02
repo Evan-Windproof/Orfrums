@@ -47,6 +47,7 @@
       "The privacy policy is pending confirmation. Orfrums does not require accounts or build behavioral profiles."
     ]
   ],
+  "aboutLicense": "Open-source license: GPL v3.0 only",
   "aboutBody": "Orfrums combines Orfreon and Forums. It is an independent, lightweight, bilingual anonymous forum for free expression and open discussion.",
   "aboutRetention": "Each board keeps up to 120 threads in order of recent activity. When a board fills up, its least recently active thread and its replies are removed from the forum.",
   "title": "Title (optional, up to 120 characters)",

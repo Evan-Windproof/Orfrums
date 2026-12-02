@@ -2,7 +2,13 @@
 
 Orfrums（Orfreon + Forums）是一个独立、轻量、面向开源的中英双语匿名论坛，支持自由表达、开放讨论与有限内容存储。无需账号，无个性化推荐或行为画像。Phase 1 提供板块、主题帖、纯文本发帖、规则草案及双语响应式界面。
 
-Orfrums (Orfreon + Forums) is an independent, lightweight, bilingual anonymous forum focused on free expression, open discussion, and bounded content retention. It requires no accounts and uses no personalized recommendations or behavioral profiles. Phase 1 includes boards, threads, gated plain-text posting, draft policies, and a responsive bilingual interface. The project owner will choose the final license.
+Orfrums (Orfreon + Forums) is an independent, lightweight, bilingual anonymous forum focused on free expression, open discussion, and bounded content retention. It requires no accounts and uses no personalized recommendations or behavioral profiles. Discussions are plain text and sorted by activity. Board capacity limits drive automatic eviction. Community Rules are public, and moderation provides a 24-hour review window, author appeals and a public log.
+
+正式站点 / Official site · [orfrums.evanwindproof.top](https://orfrums.evanwindproof.top/)
+
+主题按活动时间排序，板块容量有限，旧主题会自动淘汰。社区规则与管理日志公开，审判提供 24 小时回应期限和作者申辩。
+
+许可证 / License · [GNU General Public License v3.0 only](LICENSE) (`GPL-3.0-only`)
 
 ## Cloudflare 云端部署 / Cloud deployment
 
@@ -26,9 +32,9 @@ npx wrangler d1 migrations apply DB --remote
 npm run deploy
 ```
 
-打开部署命令返回的 `workers.dev` 地址，检查首页和 `/api/boards`。自定义域名候选为 `orfrums.evanwindproof.top`，项目负责人确认后可在 Workers & Pages 的 Domains & Routes 中添加。现有生产部署使用负责人测试模式。CI 可使用账号 ID 和具备目标账号 Workers 部署及 D1 权限的 Cloudflare API Token，通过 CI 密钥配置。
+部署后在正式域名检查首页和 `/api/boards`。正式域名已绑定，Turnstile Widget 需允许实际访问的主机名。现有生产部署使用负责人测试模式。CI 可使用账号 ID 和具备目标账号 Workers 部署及 D1 权限的 Cloudflare API Token，通过 CI 密钥配置。
 
-Open the `workers.dev` URL returned by Wrangler and check the home page and `/api/boards`. After owner confirmation, add the proposed domain `orfrums.evanwindproof.top` through Domains & Routes in Workers & Pages. The current production deployment uses owner-only testing mode. For CI, store the account ID and a scoped Cloudflare API token with Workers deployment and D1 permissions in the CI secret store.
+After deployment, check the home page and `/api/boards` on the official domain. The bound domain must be allowed on the Turnstile widget. The current production deployment uses owner-only testing mode. For CI, store the account ID and a scoped Cloudflare API token with Workers deployment and D1 permissions in the CI secret store.
 
 ### 授权发帖测试 / Authorized posting tests
 
