@@ -190,7 +190,7 @@ function postForm(board, draft) {
   count();
 
   form.append(node('label', text('title'), { for: title.id }), title,
-    node('label', text('content'), { for: content.id }), content, counter, submit, status);
+    node('label', text('content'), { for: content.id }), content, counter, ruleNotice(), submit, status);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!content.value.trim()) {
@@ -223,9 +223,87 @@ function postForm(board, draft) {
   return [link(`← ${name(board)}`, base, 'breadcrumb'), heading(text('new')), form];
 }
 
-const mod = () => moderationUI({node,link,text,api,language});
+let rulesCatalog;
+const mod = () => moderationUI({node,link,text,api,language,rules:rulesCatalog?.[language]});
+
+function ruleNotice() {
+  const paragraph = node('p');
+  if (language === 'zh-CN') paragraph.append('发布内容即表示你同意遵守 Orfrums ',link('社区规则','/rules'),'。');
+  else paragraph.append('By posting, you agree to follow the Orfrums ',link('Community Rules','/rules'),'.');
+  return paragraph;
+}
+
+function markdownBlocks(source) {
+  const fragment = document.createDocumentFragment();
+  let list;
+  let table;
+  for (const line of source.split('\n')) {
+    const trimmed = line.trim();
+    if (!trimmed || trimmed === '---') { list = null; table = null; continue; }
+    if (trimmed.startsWith('|')) {
+      if (/^\|[- :|]+\|$/.test(trimmed)) continue;
+      if (!table) { table = node('table'); fragment.append(table); }
+      const row = node('tr');
+      for (const cell of trimmed.slice(1,-1).split('|')) row.append(node('td',cell.trim()));
+      table.append(row); continue;
+    }
+    table = null;
+    if (trimmed.startsWith('- ')) {
+      if (!list) { list = node('ul'); fragment.append(list); }
+      list.append(node('li',trimmed.slice(2))); continue;
+    }
+    list = null;
+    const heading = trimmed.match(/^# (.+)$/);
+    if (heading) { fragment.append(node('h2',heading[1])); continue; }
+    fragment.append(node('p',trimmed.replace(/\*\*/g,'')));
+  }
+  return fragment;
+}
+
+function rulesPage(rules) {
+  const body = node('div',null,{class:'prose'});
+  const toc = node('nav',null,{'aria-label':language === 'zh-CN' ? '章节目录' : 'Contents'});
+  const list = node('ul');
+  for (let i=0;i<rules.chapters.length;i++) {
+    const item = node('li');
+    item.append(link(rules.chapters[i].title,'#chapter-'+(i+1)));
+    list.append(item);
+  }
+  const appendix = node('li');
+  appendix.append(link(language === 'zh-CN' ? '附录与结语' : 'Appendix and closing','#appendix'));
+  list.append(appendix);
+  toc.append(list);
+  const status = rules.effectiveDate
+    ? (language === 'zh-CN' ? '生效日期：' : 'Effective date: ') + rules.effectiveDate
+    : (language === 'zh-CN' ? '草案 · 尚未生效 · 生效日期待负责人确认' : 'Draft · Not effective · Effective date awaits owner confirmation');
+  body.append(node('p',rules.version+' · '+status),toc);
+  rules.chapters.forEach((chapter,index) => {
+    const section = node('section',null,{id:'chapter-'+(index+1)});
+    section.append(node('h2',chapter.title));
+    for (const clause of chapter.clauses) {
+      const block = node('article',null,{id:'rule-'+clause.id.replace('.','-')});
+      block.append(node('h3',clause.id+' — '+clause.heading),markdownBlocks(clause.body));
+      section.append(block);
+    }
+    body.append(section);
+  });
+  const end = node('section',null,{id:'appendix'});
+  end.append(markdownBlocks(rules.appendix));
+  body.append(end);
+  return [heading(language === 'zh-CN' ? 'Orfrums 社区规则' : 'Orfrums Community Rules'),body];
+}
 
 async function loadPage() {
+  if (path === '/rules' || path === '/admin' || path === '/moderation') {
+    const response = await fetch('/rules/v1.0.json');
+    if (!response.ok) throw new Error('Rules unavailable');
+    rulesCatalog = await response.json();
+  }
+  if (path === '/rules') {
+    const requested = new URLSearchParams(location.search).get('version');
+    if (requested && requested !== rulesCatalog[language].version) throw new ApiError('not_found',404);
+    return rulesCatalog[language];
+  }
   const parameters = new URLSearchParams(location.search);
   if (path === '/moderation') return api('/api/moderation?' + parameters);
   if (path === '/admin') {
@@ -278,7 +356,7 @@ function threadDetail({ thread, board, replies, moderation }) {
   };
   input.addEventListener('input', update);
   update();
-  form.append(node('label', text('replyText'), { for: input.id }), input, count, submit, status);
+  form.append(node('label', text('replyText'), { for: input.id }), input, count, ruleNotice(), submit, status);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (replySending) return;
@@ -362,16 +440,7 @@ function render(data, draft) {
     return [node('p', text('intro')), node('h1', text('communityBoards')), boardList(data.boards)];
   }
   if (path === '/boards') return [heading(text('boards')), boardList(data.boards)];
-  if (path === '/rules') {
-    const body = node('div', null, { class: 'prose' });
-    body.append(node('p', text('draft')));
-    for (const [title, description] of strings.policies) {
-      const section = node('section');
-      section.append(node('h2', title), node('p', description));
-      body.append(section);
-    }
-    return [heading(text('rules')), body];
-  }
+  if (path === '/rules') return rulesPage(data);
   if (path === '/about') {
     const body = node('div', null, { class: 'prose' });
     body.append(node('p', text('aboutBody')), node('p', text('aboutRetention')));
@@ -397,7 +466,7 @@ async function refresh() {
     if (version === renderVersion) {
       main.replaceChildren(...render(data, draft));
       const anchor = location.hash.slice(1);
-      if (/^[tr][1-9][0-9]*$/.test(anchor)) document.getElementById(anchor)?.scrollIntoView();
+      if (/^(?:[tr][1-9][0-9]*|rule-[0-9]+-[0-9]+|chapter-[1-8]|appendix)$/.test(anchor)) document.getElementById(anchor)?.scrollIntoView();
     }
   } catch (error) {
     if (version !== renderVersion) return;

@@ -126,7 +126,7 @@ async function api(request: Request, env: ForumEnv, url: URL) {
 
 async function page(request: Request, env: ForumEnv, url: URL) {
   if (request.method !== 'GET' && request.method !== 'HEAD') return method('GET, HEAD');
-  if (/^\/(css|js|locales)\//.test(url.pathname)) return env.ASSETS.fetch(request);
+  if (/^\/(css|js|locales|rules)\//.test(url.pathname)) return env.ASSETS.fetch(request);
 
   const board = url.pathname.match(boardPage);
   const thread = url.pathname.match(threadPage);

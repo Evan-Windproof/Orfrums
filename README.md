@@ -102,3 +102,9 @@ Integration tests run Wrangler and local D1 in a temporary directory. For remote
 - Public summaries and evidence descriptions must be redacted. Use a rule identifier and version that actually apply. Any verification rules must be marked `TEST-ONLY`. Emergency public events contain an action and risk category, with private notes kept separate. Use immediate deletion for material that cannot be retained safely, and write only a safe description of the reason.
 - 容量淘汰或删除后，审判元数据默认保留 30 天。后台可调整保留期限。公开日志保留处置元数据和脱敏摘要，不保留完整帖子。普通数据库日志是追加式操作记录，并不提供密码学防篡改保证。
 - Thread and reply authors can respond from the browser that holds the per-post proof. Credentials discarded by earlier repository versions cannot be recovered. The Phase 3 migration is additive and applies with the existing `npx wrangler d1 migrations apply DB --remote` command.
+
+## 社区规则版本 / Community Rules versions
+
+Community Rules v1.0 is a draft. Its effective date requires the project owner's confirmation. The source documents are [简体中文](docs/rules/v1.0/zh-CN.md) and [English](docs/rules/v1.0/en.md). The server rejects new ordinary reviews until an applicable rule version is effective. Emergency safety actions continue to use the existing separate process.
+
+规则的生效日期和待完善条款记录在 `docs/rules/v1.0/metadata.json`。更新前须获得项目负责人确认。执行 `npm run build:rules` 从双语 Markdown 生成网站和服务端规则数据。更新规则时保留已发布版本和历史案件的原始规则编号及版本。

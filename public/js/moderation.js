@@ -1,6 +1,6 @@
 import { localTime } from "./time.js";
 
-export function moderationUI({ node, link, text, api, language }) {
+export function moderationUI({ node, link, text, api, language, rules }) {
   const translate = key => text('mod_' + key) || key;
   const json = (method, data, headers = {}) => ({
     method, headers: { 'Content-Type': 'application/json', ...headers },
@@ -8,6 +8,8 @@ export function moderationUI({ node, link, text, api, language }) {
   });
   const sections = ['overview','threads','replies','reports','cases','log','settings'];
   const categories = ['promotion','spam','harassment','privacy','danger','other'];
+  const effective = rules?.effectiveDate && Date.parse(rules.effectiveDate+'T00:00:00Z') <= Date.now();
+  const availableRules = effective ? rules.chapters.flatMap(chapter => chapter.clauses.filter(clause => !clause.pending)) : [];
   const risks = ['privacy','threat','child_safety','malware','legal_safety'];
   function input(name, options) {
     if (Array.isArray(options)) {
@@ -97,7 +99,7 @@ export function moderationUI({ node, link, text, api, language }) {
     for (const review of cases) {
       const item = node('article',null,{class:'thread-row'});
       item.append(node('h2',`${translate(review.status)} · #${targetLabel(review.target_kind,review.target_id)}`),
-        node('p',`${translate('rule')} ${review.rule} / ${review.rule_version} · ${translate(review.action)}`));
+        (()=>{const p=node('p',translate('rule')+' ');p.append(ruleLinks(review.rule,review.rule_version),' / '+review.rule_version+' · '+translate(review.action));return p;})());
       if (review.summary) item.append(node('p',review.summary,{class:'plain-text'}));
       if (review.evidence_summary) item.append(node('p',translate('evidence') + ' · ' + review.evidence_summary,{class:'plain-text'}));
       if (review.current_summary) item.append(node('p',review.current_summary,{class:'plain-text'}));
@@ -130,13 +132,14 @@ export function moderationUI({ node, link, text, api, language }) {
     return [node('h2',translate('event_detail')+' #'+event.id),link(translate('back_log'),back),
       table(Object.entries({...event,classification:classification(event)}).map(([key,value]) => ({
         field:translate(key),
-        value: key === 'case_id' && value ? link('#'+value,`/moderation?case=${value}`) : key.endsWith('_at') && value ? localTime(value) : value,
+        value: key === 'rule' && value ? ruleLinks(value,event.rule_version) : key === 'case_id' && value ? link('#'+value,`/moderation?case=${value}`) : key.endsWith('_at') && value ? localTime(value) : value,
       })))];
   }
 
   function logTable(rows, base) {
     return table(rows.map(row => ({
       id:row.id, case_id:row.case_id, target_id:targetLabel(row.target_kind,row.target_id),
+      rule:row.rule ? ruleLinks(row.rule,row.rule_version) : '—',rule_version:row.rule_version,
       action:row.action,status:row.status,classification:classification(row),created_at:row.created_at,
       actions:link(translate('event_detail'),base+row.id),
     })));
@@ -179,17 +182,53 @@ export function moderationUI({ node, link, text, api, language }) {
       return anchor;
     }
     panel.id = 'management-action';
-    function startFrom(kind,id,selectedAction,reportId) {
+    function reviewForm(fields, send) {
+    const element = form(fields,'save',async (values, container) => {
+      const chosen = [...container.querySelectorAll('input[name=rules]:checked')].map(input => input.value);
+      if (!chosen.length) throw new Error('rules_not_effective');
+      await send({...values,rules:chosen},container);
+    });
+    const choices = node('fieldset');
+    choices.append(node('legend',translate('select_rules')));
+    if (!availableRules.length) choices.append(node('p',translate('rules_not_effective')));
+    for (const clause of availableRules) {
+      const label = node('label');
+      const checkbox = node('input',null,{type:'checkbox',name:'rules',value:clause.id});
+      const description = node('p',null,{class:'plain-text'});
+      description.hidden = true;
+      description.textContent = clause.body;
+      checkbox.addEventListener('change',()=>{description.hidden=!checkbox.checked;});
+      label.append(checkbox,' '+clause.id+' — '+clause.heading,description);
+      choices.append(label);
+    }
+    element.prepend(choices);
+    if (!availableRules.length) element.querySelector('button[type=submit]').disabled = true;
+    return element;
+  }
+  function ruleLinks(value, version) {
+    const result = node('span');
+    const ids = String(value ?? '').split(',');
+    ids.forEach((id,index)=>{
+      if (index) result.append(', ');
+      const known = version === rules?.version && rules.chapters.some(chapter=>chapter.clauses.some(clause=>clause.id===id));
+      result.append(known ? link(id,'/rules?version='+encodeURIComponent(version)+'#rule-'+id.replace('.','-')) : document.createTextNode(id));
+    });
+    return result;
+  }
+
+  function startFrom(kind,id,selectedAction,reportId) {
       const urgent = selectedAction === 'hide';
-      const fields = [['kind','hidden',kind],['id','hidden',id],['action','hidden',selectedAction],
-        ['rule'],['version'],['reason','textarea'],['evidence','textarea']];
+      const fields = [['kind','hidden',kind],['id','hidden',id],['action','hidden',selectedAction]];
+      if (urgent) fields.push(['rule'],['version']);
+      fields.push(['reason','textarea'],['evidence','textarea']);
       if (urgent) fields.push(['risk',risks]);
       else fields.push(['summary','textarea'],['public_evidence','textarea']);
       if (reportId) fields.push(['report_id','hidden',reportId]);
-      openPanel(translate(selectedAction)+' #'+targetLabel(kind,id),form(fields,'save',async (values,element)=>{
+      const save = async (values,element)=>{
         await api('/api/admin/cases',json('POST',values));
         element.replaceChildren(node('p',translate('saved'),{role:'status'}),link(translate('back_list'),location.pathname+location.search));
-      }));
+      };
+      openPanel(translate(selectedAction)+' #'+targetLabel(kind,id),urgent ? form(fields,'save',save) : reviewForm(fields,save));
     }
     function handleReport(row) {
       openPanel(translate('handle'),form([['action',['dismiss','resolve','start']]],'handle',async ({action},element)=>{
@@ -214,9 +253,11 @@ export function moderationUI({ node, link, text, api, language }) {
     } else {
       if (section === 'cases') {
         out.push(node('p',translate('public_summary_help')));
-        out.push(form([['action',['start','hide','purge']],['kind',['thread','reply']],['id','number'],
-          ['rule'],['version'],['reason','textarea'],['evidence','textarea'],['summary','optional'],['public_evidence','optional'],['risk',risks]],
-        'save',values => {
+        out.push(reviewForm([['kind',['thread','reply']],['id','number'],
+          ['reason','textarea'],['evidence','textarea'],['summary','textarea'],['public_evidence','textarea']],
+          values => update('cases',{...values,action:'start'})));
+        out.push(form([['action',['hide','purge']],['kind',['thread','reply']],['id','number'],
+          ['rule'],['version'],['reason','textarea'],['evidence','textarea'],['risk',risks]],'save',values => {
           if (values.action === 'purge' && !confirm(translate('confirm_delete'))) throw new Error('canceled');
           return update('cases',values);
         }));

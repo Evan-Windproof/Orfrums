@@ -1,0 +1,948 @@
+{
+  "zh-CN": {
+    "version": "v1.0",
+    "effectiveDate": null,
+    "chapters": [
+      {
+        "title": "第一章：社区基本原则",
+        "clauses": [
+          {
+            "id": "1.1",
+            "heading": "社区定位",
+            "body": "Orfrums 是一个独立、开放、轻量级的匿名社交平台，旨在为不同国家、文化背景、技术水平及思想立场的用户提供一个自由交流的空间。\n\nOrfrums 不隶属于任何政治组织、宗教组织或商业利益集团。",
+            "pending": false
+          },
+          {
+            "id": "1.2",
+            "heading": "表达自由",
+            "body": "Orfrums 尊重用户表达个人观点、分享知识、展示作品及参与公共讨论的权利。\n\n用户不应仅因持有与其他用户或管理员不同的观点而受到处罚。\n\n表达自由不意味着可以侵犯他人的合法权益或破坏社区正常运行。",
+            "pending": false
+          },
+          {
+            "id": "1.3",
+            "heading": "观点中立",
+            "body": "社区管理员在执行规则时，应当保持观点中立，不得将个人政治立场、宗教信仰、技术偏好、审美偏好或其他个人意见作为违规判定依据。",
+            "pending": false
+          },
+          {
+            "id": "1.4",
+            "heading": "技术中立",
+            "body": "Orfrums 不因用户使用某种软件、操作系统、编程语言、人工智能工具或其他技术而对其进行区别对待。\n\n内容应当主要根据其实际性质、用途及对社区的影响进行判断。",
+            "pending": false
+          },
+          {
+            "id": "1.5",
+            "heading": "匿名原则",
+            "body": "普通用户无需注册账户即可参与社区讨论。\n\n用户没有义务向其他用户公开真实姓名、年龄、国籍、职业或其他个人身份信息。\n\n匿名身份本身不得成为怀疑或处罚用户的理由。",
+            "pending": false
+          },
+          {
+            "id": "1.6",
+            "heading": "规则平等",
+            "body": "本规则适用于所有社区参与者，包括普通用户、管理员及社区创始人。\n\n管理员不得利用自身权限获得不受社区规则约束的特殊地位。",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第二章：基本行为规范",
+        "clauses": [
+          {
+            "id": "2.1",
+            "heading": "人身攻击与恶意骚扰",
+            "body": "禁止以骚扰、威胁、羞辱或持续针对特定个人为目的发布内容。\n\n允许对他人的观点、行为、作品、技术能力及公开言论进行合理批评。\n\n管理员应当区分观点批评与人身攻击，不得仅因批评内容尖锐或令人不悦而认定违规。",
+            "pending": false
+          },
+          {
+            "id": "2.2",
+            "heading": "仇恨与歧视",
+            "body": "禁止针对个人或群体的种族、民族、性别、宗教、残疾、性取向等身份特征实施恶意骚扰、非人化攻击或煽动暴力。\n\n允许对文化现象、宗教教义、社会制度及相关公共议题进行批评和讨论。",
+            "pending": false
+          },
+          {
+            "id": "2.3",
+            "heading": "隐私保护",
+            "body": "未经他人允许，不得恶意收集、公开或传播他人的私人身份信息，包括但不限于：\n\n- 居住地址。\n- 私人电话号码。\n- 身份证件信息。\n- 私人账户及密码。\n- 未公开的私人通信。\n- 其他可能危害个人安全的信息。\n\n不得利用社区组织人肉搜索、跟踪或骚扰活动。",
+            "pending": false
+          },
+          {
+            "id": "2.4",
+            "heading": "垃圾信息",
+            "body": "禁止：\n\n- 无意义的重复发帖。\n- 大量发布相同或高度相似的内容。\n- 恶意刷屏。\n- 恶意顶帖。\n- 利用自动化工具大量发布垃圾信息。\n- 通过制造无意义回复阻碍正常讨论。\n- 恶意占用板块容量，导致正常主题被自动淘汰。\n\n正常的连续回复、长期讨论及合理更新项目进度不应直接被视为刷屏。",
+            "pending": false
+          },
+          {
+            "id": "2.5",
+            "heading": "危险与违法内容",
+            "body": "禁止发布、传播或组织以下内容及活动：\n\n- 可信的暴力威胁。\n- 儿童性虐待及剥削材料。\n- 恶意软件及钓鱼攻击。\n- 欺诈活动。\n- 恶意泄露他人隐私。\n- 以实施违法行为为目的的活动组织。\n- 其他违反平台适用法律的内容。\n\n对相关问题进行新闻报道、学术研究、安全研究或合理讨论，不应仅因涉及上述主题而被认定违规。",
+            "pending": false
+          },
+          {
+            "id": "2.6",
+            "heading": "色情内容",
+            "body": "禁止以色情刺激为主要目的发布露骨色情内容或相关链接。\n\n正常的医学、健康教育、艺术研究及社会问题讨论不适用简单的色情内容判定。",
+            "pending": false
+          },
+          {
+            "id": "2.7",
+            "heading": "语言使用",
+            "body": "Orfrums 的主要支持语言为简体中文和英语。\n\n用户可以使用其他语言发布内容，不得仅因语言不同而被认定违规。\n\n普通粗俗用语不自动构成违规，但利用粗俗用语实施恶意骚扰、威胁或持续性人身攻击的行为仍受相关条款约束。",
+            "pending": false
+          },
+          {
+            "id": "2.8",
+            "heading": "板块使用",
+            "body": "用户应尽可能选择与发布内容相符的板块。\n\n首次误发板块或非恶意的轻微偏题，原则上应以提醒或纠正为主，不应直接进行严厉处罚。",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第三章：政治与社会讨论",
+        "clauses": [
+          {
+            "id": "3.1",
+            "heading": "政治讨论自由",
+            "body": "Orfrums 允许政治与社会议题的讨论，包括但不限于：\n\n- 政治制度。\n- 政府及公共政策。\n- 政治人物。\n- 国际关系。\n- 历史与政治事件。\n- 政治意识形态。\n- 社会运动。\n- 经济制度。\n- 宗教与哲学。",
+            "pending": false
+          },
+          {
+            "id": "3.2",
+            "heading": "政治立场平等",
+            "body": "用户可以表达自己的政治立场，也可以批评其他政治立场。\n\n管理员不得仅因某种政治观点与自己的观点不一致而认定其违规。\n\n对政府、政党、政治人物、国家制度及政治组织的合理批评均应得到允许。",
+            "pending": false
+          },
+          {
+            "id": "3.3",
+            "heading": "政治讽刺",
+            "body": "允许政治讽刺、政治幽默及对公共人物的评论，但仍须遵守隐私保护、暴力威胁及恶意骚扰等基本规则。",
+            "pending": false
+          },
+          {
+            "id": "3.4",
+            "heading": "政治讨论的行为底线",
+            "body": "政治立场不能成为实施以下行为的免责理由：\n\n- 煽动暴力。\n- 恶意骚扰。\n- 泄露私人信息。\n- 针对群体的仇恨攻击。\n- 有组织的垃圾信息发布。\n- 其他违反社区基本行为规范的行为。",
+            "pending": false
+          },
+          {
+            "id": "3.5",
+            "heading": "政治板块",
+            "body": "以政治及社会议题为主要内容的帖子，原则上应发布至 `/pol/` 板块。\n\n其他板块中的正常讨论可以涉及相关政治背景，不应仅因出现政治内容就被处罚。",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第四章：推广与宣传规则",
+        "clauses": [
+          {
+            "id": "4.1",
+            "heading": "基本原则",
+            "body": "Orfrums 区分商业推广、普通推荐、非商业项目展示及资料分享。\n\n不得将所有包含外部链接、软件名称、项目名称或作者本人作品的帖子统一认定为推广。\n\n推广判定应当依据内容的实际目的、利益关系及发布方式。",
+            "pending": false
+          },
+          {
+            "id": "4.2",
+            "heading": "商业推广的定义",
+            "body": "商业推广是指以获取商业利益、促进交易、增加付费用户、招揽客户或其他商业转化为主要目的的宣传行为。\n\n包括但不限于：\n\n- 推广付费软件。\n- 推广商业订阅服务。\n- 推广收费课程。\n- 推广商业网站或在线商店。\n- 招揽付费客户。\n- 发布商业广告。\n- 发布佣金推广链接。\n- 发布具有商业利益的推荐码。\n- 以其他形式进行营销活动。",
+            "pending": false
+          },
+          {
+            "id": "4.3",
+            "heading": "未经许可的商业推广",
+            "body": "未经 Orfrums 管理方明确许可，不得以任何形式进行商业推广。\n\n本条同样适用于主题帖、回复及外部链接。\n\n不得通过以下方式规避商业推广限制：\n\n- 将广告伪装成普通用户评价。\n- 将推广链接伪装成普通资料链接。\n- 隐瞒赞助或佣金关系。\n- 利用多个匿名身份重复推广。\n- 以讨论为名反复引导用户购买产品。\n- 通过第三方代为发布未经许可的商业广告。",
+            "pending": false
+          },
+          {
+            "id": "4.4",
+            "heading": "普通商业软件推荐",
+            "body": "用户可以正常推荐、评价及讨论商业软件、商业服务或其他商业产品。\n\n以下行为原则上允许：\n\n- 分享真实使用体验。\n- 推荐自己认为好用的软件。\n- 比较不同软件的优缺点。\n- 回答其他用户的软件选择问题。\n- 分享商业产品的官方文档。\n- 讨论产品价格及功能。\n- 分享商业软件的使用教程。\n\n上述内容不得仅因涉及商业产品而被判定为商业推广。",
+            "pending": false
+          },
+          {
+            "id": "4.5",
+            "heading": "商业利益关系",
+            "body": "当用户与被推荐项目存在直接商业利益关系时，应当在相关内容中明确披露该关系。\n\n商业项目的开发者、雇员及合作人员仍然可以参与正常讨论。\n\n存在商业利益关系本身不自动构成违规，但以促进商业交易为主要目的的内容必须事先获得许可。",
+            "pending": false
+          },
+          {
+            "id": "4.6",
+            "heading": "商业推广判定依据",
+            "body": "管理员判定商业推广时，应当综合考虑：\n\n- 发布者与项目之间的利益关系。\n- 内容是否以促成交易为主要目的。\n- 是否存在佣金、返利或推广奖励。\n- 是否存在明确的购买引导。\n- 是否存在重复营销行为。\n- 内容是否具有独立的讨论或参考价值。\n- 是否刻意隐瞒商业关系。\n\n不得仅凭以下因素认定商业推广：\n\n- 帖子包含商业软件名称。\n- 帖子包含官方网站链接。\n- 帖子提及产品价格。\n- 用户对某个商业软件作出正面评价。\n- 用户分享自己参与开发的商业项目的技术经验。\n\n管理员不得在缺乏充分依据的情况下，将无法证明的商业利益关系视为既定事实。",
+            "pending": false
+          },
+          {
+            "id": "4.7",
+            "heading": "开源与公益项目推广",
+            "body": "允许用户在 `/projects/` 项目展示板块推广符合社区规则的开源项目及非商业公益项目。\n\n包括但不限于：\n\n- 开源软件。\n- 独立操作系统。\n- 开源网站。\n- 免费教育资源。\n- 公益性资料库。\n- 非商业艺术及文化项目。\n- 免费技术工具。\n\n允许发布项目官网、源代码仓库、下载地址、开发进度及反馈请求。\n\n用户不应仅因推广自己开发的开源或公益项目而受到处罚。",
+            "pending": false
+          },
+          {
+            "id": "4.8",
+            "heading": "开源商业项目",
+            "body": "开源不等同于非商业。\n\n如果开源项目的推广主要目的是销售付费服务、招揽商业客户或促进付费订阅，则仍适用商业推广规则。\n\n项目存在自愿捐赠渠道，不应直接被认定为商业项目。",
+            "pending": false
+          },
+          {
+            "id": "4.9",
+            "heading": "项目重复推广",
+            "body": "即使项目符合开源或非商业条件，也不得通过大量重复发布相同内容进行刷屏。\n\n项目发布新版本、增加重要功能、更新资料或出现其他实质性进展时，可以合理发布新的介绍内容。",
+            "pending": false
+          },
+          {
+            "id": "4.10",
+            "heading": "非推广性质的项目讨论",
+            "body": "用户在技术讨论、问题解答、资料引用或经验分享中合理提及自己的项目，不必强制将所有相关内容发布至项目展示板块。\n\n应当根据帖子的主要目的判断其所属类别。",
+            "pending": false
+          },
+          {
+            "id": "4.11",
+            "heading": "商业推广许可",
+            "body": "商业推广许可应明确适用项目、推广范围及有效期限。\n\n获得许可的商业推广应进行适当标识，避免用户将广告误认为独立评价。\n\n管理员不得因个人利益而对商业推广规则进行选择性执行。",
+            "pending": false
+          },
+          {
+            "id": "4.12",
+            "heading": "判定示例",
+            "body": "**允许：**\n\n“我用了很多年 Microsoft Office，感觉它在复杂文档处理方面比较好用。”\n\n“这是我开发的免费开源操作系统，欢迎测试并提交 Issue。”\n发布于项目展示板块。\n\n“我在开发某款商业软件时遇到了内存管理问题，这里分享一下解决方案。”\n\n**未经许可禁止：**\n\n“这是我开发的付费软件，欢迎购买我的高级套餐。”\n\n“通过我的推荐链接购买产品，我可以获得佣金。”\n\n“我是某公司的推广人员，但我伪装成普通用户发布产品评价。”",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第五章：人工智能内容规则",
+        "clauses": [
+          {
+            "id": "5.1",
+            "heading": "AI 内容基本原则",
+            "body": "Orfrums 允许使用人工智能工具进行辅助创作或直接创作。\n\n管理员不得仅因内容由 AI 生成、疑似由 AI 生成或具有某种所谓的 AI 风格而认定违规。",
+            "pending": false
+          },
+          {
+            "id": "5.2",
+            "heading": "允许的 AI 内容",
+            "body": "在符合其他社区规则的前提下，允许发布：\n\n- AI 辅助编写的程序。\n- AI 生成或辅助编写的文章。\n- AI 辅助开发的软件项目。\n- AI 生成的文学作品。\n- AI 辅助设计的作品。\n- AI 翻译内容。\n- AI 辅助整理的研究资料。\n- AI 生成的图像及其他艺术作品的相关讨论或外部链接。\n\n当前平台仅支持纯文本发帖，不代表社区禁止讨论 AI 图像作品。",
+            "pending": false
+          },
+          {
+            "id": "5.3",
+            "heading": "批量生成的垃圾内容",
+            "body": "禁止利用 AI 工具批量生产并传播垃圾内容，包括但不限于：\n\n- 大量重复或高度相似的小说。\n- 缺乏实际内容的批量生成文章。\n- 批量生成并集中传播的垃圾图片。\n- 自动生成的大量无意义回复。\n- 以填充板块、操纵讨论或占用社区资源为目的的内容。\n\n应当根据实际发布行为及内容质量判断，而不是根据是否使用 AI 进行判断。",
+            "pending": false
+          },
+          {
+            "id": "5.4",
+            "heading": "虚假资料",
+            "body": "不得故意将虚构资料、伪造引用或 AI 生成的虚假事实冒充真实资料传播。\n\n对于用户无意发布的错误信息，原则上应允许其解释和纠正，不应将所有事实错误直接认定为恶意造假。",
+            "pending": false
+          },
+          {
+            "id": "5.5",
+            "heading": "AI 使用说明",
+            "body": "当 AI 参与程度与内容真实性、作者身份或作品性质存在重要关联时，用户应进行合理说明。\n\n普通拼写检查、翻译、代码补全及其他辅助操作，不要求逐项披露。",
+            "pending": false
+          },
+          {
+            "id": "5.6",
+            "heading": "AI 检测限制",
+            "body": "AI 内容检测工具的结果、文章风格、代码风格或视觉风格不得单独作为违规判定依据。\n\n管理员应当提供与具体违规行为有关的充分证据。",
+            "pending": false
+          },
+          {
+            "id": "5.7",
+            "heading": "AI 作品的正常讨论",
+            "body": "允许支持、反对或批评人工智能技术及 AI 创作。\n\n不得因用户使用 AI 工具或反对 AI 技术本身而对其进行恶意骚扰。",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第六章：资料与网站分享规则",
+        "clauses": [
+          {
+            "id": "6.1",
+            "heading": "基本原则",
+            "body": "资料分享与网站推广属于不同性质的行为。\n\n管理员应当判断用户发布内容的主要目的，而非仅根据资料的承载形式进行分类。",
+            "pending": false
+          },
+          {
+            "id": "6.2",
+            "heading": "人工整理资料",
+            "body": "用户自行搜集、研究、分类、考证或整理的资料，在符合其他社区规则的前提下，允许分享。\n\n无论资料通过 Markdown、文档、数据库或网站提供，均不改变资料分享的基本性质。",
+            "pending": false
+          },
+          {
+            "id": "6.3",
+            "heading": "AI 搭建的资料网站",
+            "body": "如果网站的主要价值来自用户自行整理的资料，而 AI 仅参与网站界面设计、代码编写或部署工作，则明确允许分享。\n\n不得因网站由 AI 搭建而否定其资料价值。",
+            "pending": false
+          },
+          {
+            "id": "6.4",
+            "heading": "AI 整理的资料",
+            "body": "如果资料由 AI 辅助搜集、分类或整理，应当根据以下因素进行判断：\n\n- 资料是否真实。\n- 来源是否可靠。\n- 是否具有实际参考价值。\n- 是否存在大量重复内容。\n- 是否存在伪造引用。\n- 是否存在误导性描述。\n\nAI 参与资料整理本身不构成违规。",
+            "pending": false
+          },
+          {
+            "id": "6.5",
+            "heading": "AI 整理资料与搭建网站",
+            "body": "如果网站及其资料均主要由 AI 完成，不得直接认定违规，也不保证自动符合社区规则。\n\n管理员应当进一步检查网站的实际内容、资料质量、真实性及分享目的。\n\n具有实际参考价值的内容可以允许分享；属于批量生成垃圾内容或虚假资料的，按照第五章处理。",
+            "pending": false
+          },
+          {
+            "id": "6.6",
+            "heading": "资料分享与商业推广",
+            "body": "不得利用资料分享作为掩护进行未经许可的商业推广。\n\n免费资料包含合理的来源链接或项目链接，不自动构成商业推广。",
+            "pending": false
+          },
+          {
+            "id": "6.7",
+            "heading": "判定示例",
+            "body": "**允许：**\n\n用户长期搜集某类操作系统的历史资料，通过 AI 编写网站代码，并使用该网站公开展示资料。\n\n用户利用 AI 翻译自己整理的技术文档，并分享翻译结果。\n\n**需要具体判断：**\n\n用户使用 AI 自动搜集大量资料，同时由 AI 搭建展示网站。\n\n**禁止：**\n\n用户利用 AI 批量生成虚假历史资料、伪造项目记录或不存在的参考来源，并将其作为真实资料传播。",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第七章：管理员行为准则",
+        "clauses": [
+          {
+            "id": "7.1",
+            "heading": "管理员责任",
+            "body": "管理员的职责是维护社区正常运行，而非要求用户服从管理员的个人观点。",
+            "pending": false
+          },
+          {
+            "id": "7.2",
+            "heading": "规则依据",
+            "body": "每次违规判定必须引用具体的社区规则条款及适用版本。\n\n不得以未公开、尚未生效或事后新增的规则作为普通违规处罚依据。",
+            "pending": false
+          },
+          {
+            "id": "7.3",
+            "heading": "充分理由",
+            "body": "管理员必须为违规判定、锁定、删除及其他限制性管理操作提供具体理由。\n\n以下说明不能单独构成充分理由：\n\n- “违反社区规定。”\n- “管理员认为不合适。”\n- “内容质量太低。”\n- “具有 AI 风格。”\n- “疑似推广。”\n- “其他用户不喜欢。”\n- “管理员拥有最终解释权。”\n\n管理员应当说明具体行为、相关规则以及作出判断的依据。",
+            "pending": false
+          },
+          {
+            "id": "7.4",
+            "heading": "证据责任",
+            "body": "管理员应当为自己的违规判定提供必要依据。\n\n不得要求用户在管理员没有提供合理依据的情况下，证明自己没有违规。\n\n举报数量、个人怀疑或其他用户的主观评价不能单独构成充分证据。",
+            "pending": false
+          },
+          {
+            "id": "7.5",
+            "heading": "管理透明",
+            "body": "每次正式管理操作应当记录于管理日志。\n\n公开记录原则上包括：\n\n- 涉及的帖子编号。\n- 适用规则及版本。\n- 判定理由。\n- 处理状态。\n- 处理时间。\n- 撤销或更正理由。\n\n涉及个人隐私或危险内容时，应当对公开记录进行必要的安全处理。",
+            "pending": false
+          },
+          {
+            "id": "7.6",
+            "heading": "管理员误判",
+            "body": "管理员发现自己的判定存在错误时，应当及时撤销相关判定，并公开说明更正理由。\n\n不得通过静默修改或删除管理日志掩盖误判。",
+            "pending": false
+          },
+          {
+            "id": "7.7",
+            "heading": "禁止报复",
+            "body": "不得仅因用户批评管理行为、提出申辩、指出规则问题或质疑管理员而对其实施处罚。\n\n针对管理员的恶意骚扰或威胁，仍按照普通社区规则处理。",
+            "pending": false
+          },
+          {
+            "id": "7.8",
+            "heading": "利益冲突",
+            "body": "管理员在涉及自身项目、商业利益或个人争议的管理事项中，应当公开说明相关利益冲突，并尽可能避免作出具有明显偏向性的处理决定。",
+            "pending": false
+          },
+          {
+            "id": "7.9",
+            "heading": "规则修改",
+            "body": "社区规则的修改必须公开记录版本、修改内容及生效日期。\n\n不得通过临时修改规则追溯处罚此前符合规则的普通行为。",
+            "pending": false
+          },
+          {
+            "id": "7.10",
+            "heading": "管理权限限制",
+            "body": "管理员不得：\n\n- 擅自修改用户帖子的原始观点。\n- 伪造用户回应。\n- 将未回应记录为承认违规。\n- 冒充原帖作者提交申辩。\n- 无理由删除正常内容。\n- 泄露非公开举报信息。\n- 利用管理权限进行个人报复。\n- 将紧急处理权限用于规避普通审判程序。",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "第八章：违规审判与申辩制度",
+        "clauses": [
+          {
+            "id": "8.1",
+            "heading": "审判期定义",
+            "body": "审判期是指管理员发现涉嫌违规内容后，在作出正式锁定决定之前，给予原帖作者解释、回应及申辩机会的阶段。\n\n进入审判期不等同于已经被正式认定违规。",
+            "pending": false
+          },
+          {
+            "id": "8.2",
+            "heading": "发起审判",
+            "body": "管理员发起审判时，必须公布：\n\n- 涉嫌违反的规则条款。\n- 适用规则版本。\n- 具体判定理由。\n- 必要的证据说明。\n- 审判开始时间。\n- 作者回应截止时间。",
+            "pending": false
+          },
+          {
+            "id": "8.3",
+            "heading": "审判期限",
+            "body": "普通审判期的作者回应期限为24小时，自管理员正式发起审判时开始计算。\n\n审判期限以服务器时间为准。",
+            "pending": false
+          },
+          {
+            "id": "8.4",
+            "heading": "审判期间的帖子状态",
+            "body": "普通涉嫌违规内容在审判期间原则上保持可阅读状态。\n\n管理员不得在普通审判期尚未结束、作者尚未承认违规的情况下，直接进行正式锁定。\n\n存在紧急安全风险的内容适用第8.10条。",
+            "pending": false
+          },
+          {
+            "id": "8.5",
+            "heading": "作者身份验证",
+            "body": "作者可以通过系统提供的帖子所有权验证机制，证明自己是相关主题帖或回复的原始发布者。\n\n本机制不要求用户注册账户或公开真实身份。\n\n其他用户不得冒充原帖作者提交正式回应。",
+            "pending": false
+          },
+          {
+            "id": "8.6",
+            "heading": "作者承认违规",
+            "body": "作者明确承认违规后，管理员可以正式锁定相关帖子，并记录处理依据。\n\n作者承认违规不意味着管理员可以实施与该违规行为无关的额外处罚。",
+            "pending": false
+          },
+          {
+            "id": "8.7",
+            "heading": "作者提出申辩",
+            "body": "作者可以在24小时回应期限内提出解释、异议或申辩。\n\n提交有效申辩后，案件进入待复审状态。\n\n管理员必须阅读并考虑作者的申辩内容。\n\n不得因作者提出异议而自动加重处罚，也不得因原回应期限届满而忽略已经提交的有效申辩。",
+            "pending": false
+          },
+          {
+            "id": "8.8",
+            "heading": "复审",
+            "body": "管理员接受作者申辩时，应当撤销原违规判定，并公开记录撤销理由。\n\n管理员不接受作者申辩时，必须提供进一步的复审理由及依据。\n\n对于作者持续不承认违规且管理员认为证据充分的争议案件，最终处理机制暂待进一步确定。\n\n在相关规则正式生效前，普通争议案件不得以未公开的处理标准强制结束。",
+            "pending": true
+          },
+          {
+            "id": "8.9",
+            "heading": "超时未回应",
+            "body": "如果原帖作者在24小时内没有提交有效回应，管理员或系统可以正式锁定相关帖子。\n\n管理记录应明确标注为“回应期限届满”。\n\n未回应不得被解释或记录为作者承认违规。",
+            "pending": false
+          },
+          {
+            "id": "8.10",
+            "heading": "紧急安全处理",
+            "body": "对于存在即时安全风险、涉及严重隐私侵犯或依法必须立即停止公开的内容，管理员可以先行隐藏或依法删除。\n\n管理员必须记录紧急处理理由及适用依据。\n\n紧急处理不得被用于普通政治观点、AI 创作争议或一般推广争议。\n\n在安全且适用的情况下，作者仍应拥有解释及申辩的机会。",
+            "pending": false
+          },
+          {
+            "id": "8.11",
+            "heading": "正式锁定",
+            "body": "正式锁定后的主题帖不再接受普通回复。\n\n在不存在安全风险或其他必须删除的理由时，帖子及相关管理说明原则上保持可阅读状态，直至正常容量淘汰。",
+            "pending": false
+          },
+          {
+            "id": "8.12",
+            "heading": "违规内容删除",
+            "body": "删除内容属于比普通锁定更进一步的管理操作。\n\n管理员必须说明删除的必要性及具体理由。\n\n除紧急处理及法定义务外，不得利用直接删除绕过普通审判程序。",
+            "pending": false
+          },
+          {
+            "id": "8.13",
+            "heading": "单条回复处理",
+            "body": "如果违规行为仅涉及某一条回复，应当优先处理该回复。\n\n不得在缺乏充分理由的情况下，因部分回复违规而锁定整个正常主题。",
+            "pending": false
+          },
+          {
+            "id": "8.14",
+            "heading": "举报处理",
+            "body": "所有用户均可以匿名举报涉嫌违规的内容。\n\n举报本身不代表被举报内容已经违规。\n\n管理员不得仅凭举报数量决定处罚。\n\n恶意、重复或虚假举报可以按照相关行为规范处理。",
+            "pending": false
+          },
+          {
+            "id": "8.15",
+            "heading": "正常容量淘汰",
+            "body": "Orfrums 每个板块最多保留120个主题帖。\n\n由于板块容量限制而自动删除的内容，属于正常的内容生命周期管理，不属于违规处罚。\n\n正常淘汰无需经过审判期。",
+            "pending": false
+          },
+          {
+            "id": "8.16",
+            "heading": "审判记录保存",
+            "body": "审判及管理记录应当在合理期限内保存，以便用户查阅管理依据及历史处理结果。\n\n记录保存期限、到期清理方式及相关隐私保护要求，另行制定。",
+            "pending": true
+          }
+        ]
+      }
+    ],
+    "appendix": "# 附录：平台运行机制\n\nOrfrums 当前采用以下基本运行机制：\n\n| 项目 | 规则 |\n|---|---|\n| 普通用户账户 | 不需要注册 |\n| 发帖形式 | 匿名纯文本 |\n| 正文长度 | 单次最多2000字符 |\n| 每页主题帖 | 最多12个 |\n| 每板块页数 | 最多10页 |\n| 每板块主题帖 | 最多120个 |\n| 主题排序 | 发布时间及最后有效回复时间 |\n| 个性化推荐 | 不采用 |\n| 图片上传 | 暂不支持 |\n| 永久帖子存档 | 不提供 |\n| 内容审核 | 人工管理 |\n\n---\n\n# 结语\n\nOrfrums 尊重用户自由表达、分享知识、参与讨论及质疑管理决定的权利。\n\n社区规则的目的不是要求所有用户拥有相同的观点，而是使持有不同观点的用户能够在明确的行为边界内进行交流。\n\n普通用户应当为自己的行为负责，管理员也应当为自己的管理决定负责。\n\n任何管理权力都不应脱离明确规则、充分理由及必要监督而独立存在。\n\n**Orfrums — Free expression. Open discussion.**"
+  },
+  "en": {
+    "version": "v1.0",
+    "effectiveDate": null,
+    "chapters": [
+      {
+        "title": "Chapter 1: Community Principles",
+        "clauses": [
+          {
+            "id": "1.1",
+            "heading": "Community Purpose",
+            "body": "Orfrums is an independent, open, lightweight anonymous social platform for free exchange among users from different countries, cultures, technical backgrounds and viewpoints. It is not affiliated with any political organization, religious organization or commercial interest group.",
+            "pending": false
+          },
+          {
+            "id": "1.2",
+            "heading": "Freedom of Expression",
+            "body": "Orfrums respects the rights to express opinions, share knowledge, present work and take part in public discussion. Users should not be penalized merely for disagreeing with other users or administrators. Freedom of expression does not permit infringement of others' lawful rights or disruption of normal community operations.",
+            "pending": false
+          },
+          {
+            "id": "1.3",
+            "heading": "Viewpoint Neutrality",
+            "body": "When applying rules, administrators must remain neutral and must not base violation findings on personal political positions, religious beliefs, technical or aesthetic preferences, or other personal opinions.",
+            "pending": false
+          },
+          {
+            "id": "1.4",
+            "heading": "Technology Neutrality",
+            "body": "Orfrums does not treat users differently because of their software, operating systems, programming languages, AI tools or other technologies. Content should principally be judged by its actual nature, purpose and effects on the community.",
+            "pending": false
+          },
+          {
+            "id": "1.5",
+            "heading": "Anonymity",
+            "body": "Ordinary users need not register an account to participate. They need not reveal their real names, ages, nationalities, occupations or other identifying information to other users. Anonymity itself must not be grounds for suspicion or punishment.",
+            "pending": false
+          },
+          {
+            "id": "1.6",
+            "heading": "Equal Application",
+            "body": "These rules apply to all participants, including users, administrators and the community founder. Administrators must not use their authority to obtain special exemption from the rules.",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 2: Basic Conduct",
+        "clauses": [
+          {
+            "id": "2.1",
+            "heading": "Personal Attacks and Malicious Harassment",
+            "body": "Content intended to harass, threaten, humiliate or persistently target a person is prohibited. Reasonable criticism of others' views, conduct, work, technical abilities and public statements is allowed. Administrators should distinguish criticism of views from personal attacks and must not find a violation merely because criticism is sharp or unpleasant.",
+            "pending": false
+          },
+          {
+            "id": "2.2",
+            "heading": "Hatred and Discrimination",
+            "body": "Malicious harassment, dehumanizing attacks or incitement to violence against individuals or groups on the basis of characteristics such as race, ethnicity, gender, religion, disability or sexual orientation is prohibited. Criticism and discussion of cultural phenomena, religious doctrine, social institutions and related public issues are allowed.",
+            "pending": false
+          },
+          {
+            "id": "2.3",
+            "heading": "Privacy Protection",
+            "body": "Without permission, users must not maliciously collect, disclose or disseminate another person's private identifying information, including home addresses, private telephone numbers, identity document information, private accounts and passwords, private communications not made public, and other information that may endanger personal safety. Users must not use the community to organize doxxing, stalking or harassment.",
+            "pending": false
+          },
+          {
+            "id": "2.4",
+            "heading": "Spam",
+            "body": "The following are prohibited: meaningless repeated posts; posting large quantities of identical or highly similar content; malicious flooding or bumping; using automation to post spam in bulk; obstructing normal discussion with meaningless replies; and maliciously consuming board capacity so that normal threads are automatically evicted.\n\nNormal consecutive replies, long-running discussions and reasonable project updates should not automatically be treated as flooding.",
+            "pending": false
+          },
+          {
+            "id": "2.5",
+            "heading": "Dangerous and Unlawful Content",
+            "body": "Posting, distributing or organizing the following content and activities is prohibited: credible threats of violence; child sexual abuse and exploitation material; malware and phishing attacks; fraud; malicious disclosure of another person's privacy; organizing activities for the purpose of committing unlawful acts; and other content that violates laws applicable to the platform.\n\nNews reporting, academic research, security research or reasonable discussion should not be deemed a violation merely because it addresses these subjects.",
+            "pending": false
+          },
+          {
+            "id": "2.6",
+            "heading": "Pornographic Content",
+            "body": "Explicit pornographic content or links posted primarily for sexual stimulation are prohibited. Ordinary medical discussion, health education, art research and discussion of social issues should not be subjected to a simplistic pornography determination.",
+            "pending": false
+          },
+          {
+            "id": "2.7",
+            "heading": "Language",
+            "body": "Orfrums primarily supports Simplified Chinese and English. Users may post in other languages and must not be found in violation merely because of their language.\n\nOrdinary coarse language is not automatically a violation. Coarse language used for malicious harassment, threats or persistent personal attacks remains subject to the relevant rules.",
+            "pending": false
+          },
+          {
+            "id": "2.8",
+            "heading": "Board Use",
+            "body": "Users should choose a board matching their content as far as practical. A first post in the wrong board or a minor non-malicious digression should generally be addressed through a reminder or correction, rather than immediate severe punishment.",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 3: Politics and Society",
+        "clauses": [
+          {
+            "id": "3.1",
+            "heading": "Freedom of Political Discussion",
+            "body": "Orfrums permits discussion of political and social subjects, including political systems, government and public policy, political figures, international relations, historical and political events, political ideologies, social movements, economic systems, religion and philosophy.",
+            "pending": false
+          },
+          {
+            "id": "3.2",
+            "heading": "Equal Treatment of Political Positions",
+            "body": "Users may express political positions and criticize other positions. Administrators must not find a violation merely because a political view differs from their own. Reasonable criticism of governments, political parties, political figures, national systems and political organizations should be allowed.",
+            "pending": false
+          },
+          {
+            "id": "3.3",
+            "heading": "Political Satire",
+            "body": "Political satire, political humor and commentary on public figures are allowed, subject to basic rules on privacy, threats of violence and malicious harassment.",
+            "pending": false
+          },
+          {
+            "id": "3.4",
+            "heading": "Conduct in Political Discussion",
+            "body": "A political position does not excuse incitement to violence, malicious harassment, disclosure of private information, hateful attacks on groups, organized spam or other violations of basic community conduct.",
+            "pending": false
+          },
+          {
+            "id": "3.5",
+            "heading": "Politics Board",
+            "body": "Threads primarily about politics and society should generally be posted in the /pol/ board. Normal discussions in other boards may involve political background and should not be punished merely for containing political content.",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 4: Promotion and Publicity",
+        "clauses": [
+          {
+            "id": "4.1",
+            "heading": "Basic Principle",
+            "body": "Orfrums distinguishes Commercial Promotion, General Recommendation, non-commercial Project Showcase and Resource Sharing. Posts must not all be classified as promotion merely because they contain external links, software names, project names or the author's own work. Promotion should be assessed by its actual purpose, interests and manner of posting.",
+            "pending": false
+          },
+          {
+            "id": "4.2",
+            "heading": "Definition of Commercial Promotion",
+            "body": "Commercial Promotion is publicity primarily intended to obtain commercial benefit, facilitate transactions, increase paid users, solicit clients or achieve other commercial conversion. Examples include promoting paid software, commercial subscriptions, paid courses, commercial websites or online shops; soliciting paying clients; posting commercial advertising, commission-bearing referral links or referral codes that provide commercial benefits; and other marketing activities.",
+            "pending": false
+          },
+          {
+            "id": "4.3",
+            "heading": "Unauthorized Commercial Promotion",
+            "body": "Commercial Promotion in any form requires explicit permission from Orfrums management. This also applies to threads, replies and external links.\n\nUsers must not evade the restriction by disguising advertising as an ordinary user review or a promotional link as a resource link; concealing sponsorship or commission relationships; repeating promotion through multiple anonymous identities; repeatedly directing users to buy under the guise of discussion; or having a third party post unauthorized commercial advertising.",
+            "pending": false
+          },
+          {
+            "id": "4.4",
+            "heading": "General Recommendation of Commercial Software",
+            "body": "Users may normally recommend, review and discuss commercial software, services and other products. Generally allowed examples include sharing genuine experience, recommending useful software, comparing software, answering software selection questions, sharing official documentation, discussing prices and features, and sharing tutorials.\n\nSuch content must not be deemed Commercial Promotion merely because it concerns a commercial product.",
+            "pending": false
+          },
+          {
+            "id": "4.5",
+            "heading": "Commercial Relationships",
+            "body": "Users with a direct commercial interest in a recommended project should clearly disclose it in the relevant content. Developers, employees and partners of commercial projects may still participate in normal discussion. A commercial relationship alone is not automatically a violation, but content primarily intended to promote commercial transactions requires prior permission.",
+            "pending": false
+          },
+          {
+            "id": "4.6",
+            "heading": "Evidence for Commercial Promotion",
+            "body": "Administrators should consider the publisher's interests in the project; whether facilitating transactions is the content's primary purpose; commissions, rebates or promotional rewards; explicit directions to purchase; repeated marketing; independent discussion or reference value; and deliberate concealment of commercial relationships.\n\nMentioning commercial software, linking to an official website, mentioning prices, positively reviewing commercial software, or sharing technical experience from working on a commercial project must not alone establish Commercial Promotion. Administrators must not treat an unproven commercial relationship as fact without adequate evidence.",
+            "pending": false
+          },
+          {
+            "id": "4.7",
+            "heading": "Open-Source and Public-Benefit Projects",
+            "body": "Users may promote open-source and non-commercial public-benefit projects that follow community rules in the /projects/ Project Showcase board. Examples include open-source software, independent operating systems, open-source websites, free educational resources, public-benefit resource libraries, non-commercial art and cultural projects, and free technical tools.\n\nProject websites, source repositories, downloads, development updates and requests for feedback may be shared. Users should not be punished merely for promoting their own open-source or public-benefit project.",
+            "pending": false
+          },
+          {
+            "id": "4.8",
+            "heading": "Commercial Open-Source Projects",
+            "body": "Open source does not automatically mean non-commercial. Promotion of an open-source project primarily intended to sell paid services, solicit commercial clients or promote paid subscriptions remains subject to the Commercial Promotion rules. A voluntary donation channel should not by itself make a project commercial.",
+            "pending": false
+          },
+          {
+            "id": "4.9",
+            "heading": "Repeated Project Promotion",
+            "body": "Even eligible open-source or non-commercial projects must not flood the forum through large numbers of repeated posts of the same content. A reasonable new introduction may be posted for a new version, important functionality, updated resources or other substantive progress.",
+            "pending": false
+          },
+          {
+            "id": "4.10",
+            "heading": "Non-Promotional Project Discussion",
+            "body": "Users who reasonably mention their own projects in technical discussion, answers, citations or experience sharing need not place all such content in Project Showcase. The post's primary purpose should determine its category.",
+            "pending": false
+          },
+          {
+            "id": "4.11",
+            "heading": "Commercial Promotion Permission",
+            "body": "Permission for Commercial Promotion should specify the project, scope and duration. Permitted Commercial Promotion should be appropriately labeled so users do not mistake advertising for an independent review. Administrators must not selectively enforce these rules for personal gain.",
+            "pending": false
+          },
+          {
+            "id": "4.12",
+            "heading": "Examples",
+            "body": "**Allowed:**\n\n“I have used Microsoft Office for years and find it useful for complex documents.”\n\n“This is my free open-source operating system. Please test it and submit issues.” Posted in Project Showcase.\n\n“I encountered a memory-management problem while developing commercial software and am sharing my solution.”\n\n**Prohibited without permission:**\n\n“This is my paid software. Please buy my premium plan.”\n\n“I receive a commission when you buy through my referral link.”\n\n“I promote a company but disguise myself as an ordinary user posting product reviews.”",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 5: AI Content",
+        "clauses": [
+          {
+            "id": "5.1",
+            "heading": "Basic Principle",
+            "body": "Orfrums permits AI-assisted and directly AI-generated content. Administrators must not find a violation solely because content was generated by AI, is suspected to be AI-generated, or has a supposed AI style.",
+            "pending": false
+          },
+          {
+            "id": "5.2",
+            "heading": "Allowed AI Content",
+            "body": "Subject to other community rules, users may share AI-assisted programs, AI-generated or AI-assisted writing, AI-assisted software projects, AI-generated literature, AI-assisted designs, AI translations, AI-assisted research materials, and discussion of or external links to AI-generated images and other art.\n\nThe platform currently supports plain-text posts only. This does not prohibit discussion of AI images.",
+            "pending": false
+          },
+          {
+            "id": "5.3",
+            "heading": "Mass-Generated Spam",
+            "body": "Using AI tools to produce and distribute spam in bulk is prohibited, including large quantities of repetitive or highly similar fiction, mass-generated articles lacking substantive content, spam images generated and distributed in bulk, large numbers of automatically generated meaningless replies, and content intended to fill boards, manipulate discussion or occupy community resources.\n\nAssess actual posting behavior and content quality, not merely whether AI was used.",
+            "pending": false
+          },
+          {
+            "id": "5.4",
+            "heading": "False Materials",
+            "body": "Users must not knowingly pass fictional materials, fabricated citations or AI-generated false facts off as real. For accidental misinformation, users should generally be allowed to explain and correct it. Not every factual error should be treated as deliberate fabrication.",
+            "pending": false
+          },
+          {
+            "id": "5.5",
+            "heading": "Disclosure of AI Use",
+            "body": "When the extent of AI involvement is materially relevant to authenticity, authorship or the nature of the work, users should provide a reasonable explanation. Ordinary spelling checks, translation, code completion and other assistance do not require itemized disclosure.",
+            "pending": false
+          },
+          {
+            "id": "5.6",
+            "heading": "Limits of AI Detection",
+            "body": "AI detector results, writing style, code style or visual style must not alone establish a violation. Administrators must provide sufficient evidence related to the specific conduct.",
+            "pending": false
+          },
+          {
+            "id": "5.7",
+            "heading": "Ordinary Discussion of AI Work",
+            "body": "Users may support, oppose or criticize AI technology and AI creation. Users must not be maliciously harassed merely for using AI tools or opposing AI technology.",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 6: Resource and Website Sharing",
+        "clauses": [
+          {
+            "id": "6.1",
+            "heading": "Basic Principle",
+            "body": "Resource Sharing and website promotion are different activities. Administrators should assess the primary purpose of a post, rather than classify it solely by the form in which resources are hosted.",
+            "pending": false
+          },
+          {
+            "id": "6.2",
+            "heading": "Personally Curated Resources",
+            "body": "Users may share resources they have gathered, researched, classified, checked or organized themselves, subject to the other rules. Providing resources through Markdown, documents, databases or websites does not change their basic character as Resource Sharing.",
+            "pending": false
+          },
+          {
+            "id": "6.3",
+            "heading": "AI-Built Resource Websites",
+            "body": "Sharing is explicitly allowed when a website's main value comes from resources curated by the user and AI only helped with interface design, code or deployment. A site's resource value must not be dismissed because AI built the site.",
+            "pending": false
+          },
+          {
+            "id": "6.4",
+            "heading": "AI-Assisted Resource Curation",
+            "body": "When AI assisted in gathering, classifying or organizing resources, assess accuracy, reliability of sources, practical reference value, extensive duplication, fabricated citations and misleading descriptions. AI involvement in curation is not itself a violation.",
+            "pending": false
+          },
+          {
+            "id": "6.5",
+            "heading": "AI-Curated Resources and AI-Built Websites",
+            "body": "When AI primarily produced both a website and its resources, this must not be deemed an automatic violation or automatically assumed compliant. Administrators should further examine the actual content, resource quality, accuracy and purpose of sharing. Content with real reference value may be shared. Mass-generated spam or false materials should be handled under Chapter 5.",
+            "pending": false
+          },
+          {
+            "id": "6.6",
+            "heading": "Resource Sharing and Commercial Promotion",
+            "body": "Resource Sharing must not conceal unauthorized Commercial Promotion. Reasonable source or project links in free resources are not automatically Commercial Promotion.",
+            "pending": false
+          },
+          {
+            "id": "6.7",
+            "heading": "Examples",
+            "body": "**Allowed:** A user gathers historical materials about operating systems over time, uses AI to write website code and displays the materials on that site. A user uses AI to translate technical documentation they curated and shares the translation.\n\n**Requires specific assessment:** A user uses AI to gather extensive materials and to build the website displaying them.\n\n**Prohibited:** A user uses AI to generate false historical materials, fabricated project records or nonexistent references in bulk and presents them as real.",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 7: Administrator Conduct",
+        "clauses": [
+          {
+            "id": "7.1",
+            "heading": "Administrator Responsibility",
+            "body": "Administrators are responsible for maintaining normal community operations, not requiring users to follow administrators' personal views.",
+            "pending": false
+          },
+          {
+            "id": "7.2",
+            "heading": "Rule Basis",
+            "body": "Every violation finding must cite specific Community Rules provisions and the applicable version. Unpublished, not-yet-effective or subsequently added rules must not be used as grounds to punish ordinary violations.",
+            "pending": false
+          },
+          {
+            "id": "7.3",
+            "heading": "Adequate Reasons",
+            "body": "Administrators must provide specific reasons for violation findings, locking, deletion and other restrictive actions. The following alone are insufficient: “It violates community rules”; “an administrator considers it inappropriate”; “the content quality is too low”; “it has an AI style”; “suspected promotion”; “other users dislike it”; or “administrators have final interpretive authority.”\n\nAdministrators should explain the specific conduct, relevant rules and basis for their judgment.",
+            "pending": false
+          },
+          {
+            "id": "7.4",
+            "heading": "Evidence Responsibility",
+            "body": "Administrators should provide necessary support for violation findings. They must not require users to prove their innocence when administrators have not provided a reasonable basis. Report counts, personal suspicion or other users' subjective assessments alone are insufficient evidence.",
+            "pending": false
+          },
+          {
+            "id": "7.5",
+            "heading": "Transparency",
+            "body": "Every formal administrative action should be recorded in the Moderation Log. Public records should generally include the post number, applicable rules and version, reason for the finding, status, time of action and reasons for withdrawal or correction. Public records should receive necessary safety treatment when personal privacy or dangerous content is involved.",
+            "pending": false
+          },
+          {
+            "id": "7.6",
+            "heading": "Administrator Errors",
+            "body": "Administrators should promptly withdraw an erroneous finding and publicly explain the correction. They must not conceal errors by silently modifying or deleting the Moderation Log.",
+            "pending": false
+          },
+          {
+            "id": "7.7",
+            "heading": "No Retaliation",
+            "body": "Users must not be punished merely for criticizing management, appealing, identifying rule problems or questioning administrators. Malicious harassment or threats against administrators remain subject to ordinary community rules.",
+            "pending": false
+          },
+          {
+            "id": "7.8",
+            "heading": "Conflicts of Interest",
+            "body": "Administrators should publicly disclose relevant conflicts in matters involving their projects, commercial interests or personal disputes, and avoid clearly biased decisions where possible.",
+            "pending": false
+          },
+          {
+            "id": "7.9",
+            "heading": "Rule Changes",
+            "body": "Changes to Community Rules must publicly record the version, changes and effective date. Rules must not be changed temporarily to punish previously compliant ordinary conduct retroactively.",
+            "pending": false
+          },
+          {
+            "id": "7.10",
+            "heading": "Limits on Administrative Authority",
+            "body": "Administrators must not alter the original views in user posts without authorization, fabricate user responses, record a lack of response as an admission, impersonate an author to submit an Appeal, delete normal content without reason, disclose private report information, retaliate using administrative powers or use emergency powers to evade ordinary review procedures.",
+            "pending": false
+          }
+        ]
+      },
+      {
+        "title": "Chapter 8: Review and Appeal",
+        "clauses": [
+          {
+            "id": "8.1",
+            "heading": "Review Period",
+            "body": "The Review Period is the stage after an administrator identifies potentially violating content and before a formal Locked decision, during which the author has an opportunity to explain, respond and appeal. Entering a Review Period does not itself mean a formal violation has been established.",
+            "pending": false
+          },
+          {
+            "id": "8.2",
+            "heading": "Starting a Review",
+            "body": "Administrators starting a review must publish the allegedly violated provisions, applicable rule version, specific reasons, necessary evidence description, start time and author's response deadline.",
+            "pending": false
+          },
+          {
+            "id": "8.3",
+            "heading": "Review Deadline",
+            "body": "The ordinary author response deadline is 24 hours from the formal start of the review. Server time governs the deadline.",
+            "pending": false
+          },
+          {
+            "id": "8.4",
+            "heading": "Content During Review",
+            "body": "Ordinary allegedly violating content should generally remain readable during review. Administrators must not formally lock it before the ordinary Review Period ends and before the author admits a violation. Immediate safety risks are covered by section 8.10.",
+            "pending": false
+          },
+          {
+            "id": "8.5",
+            "heading": "Author Verification",
+            "body": "An author may use the post ownership verification mechanism to establish that they originally published the thread or reply. This mechanism does not require account registration or public disclosure of identity. Other users must not impersonate the author to submit a formal response.",
+            "pending": false
+          },
+          {
+            "id": "8.6",
+            "heading": "Author Admission",
+            "body": "After the author explicitly admits a violation, an administrator may formally lock the relevant post and record the basis. Admission does not authorize additional penalties unrelated to that conduct.",
+            "pending": false
+          },
+          {
+            "id": "8.7",
+            "heading": "Author Appeal",
+            "body": "The author may provide an explanation, objection or Appeal within the 24-hour response period. A valid Appeal moves the case to Pending Re-review. Administrators must read and consider the Appeal. An objection must not automatically increase a penalty, and an already-submitted valid Appeal must not be ignored when the original deadline passes.",
+            "pending": false
+          },
+          {
+            "id": "8.8",
+            "heading": "Re-review",
+            "body": "When an administrator accepts an Appeal, the original finding should be withdrawn and the reason publicly recorded. When an administrator does not accept an Appeal, further reasons and evidence are required.\n\nThe final process for disputed cases in which the author continues to deny a violation and the administrator considers the evidence sufficient remains to be determined. Before the relevant rules take effect, ordinary disputed cases must not be forcibly closed using unpublished standards.",
+            "pending": true
+          },
+          {
+            "id": "8.9",
+            "heading": "No Response by the Deadline",
+            "body": "If the author does not submit a valid response within 24 hours, an administrator or the system may formally lock the relevant post. The record should state “response deadline elapsed.” No response must not be interpreted or recorded as an admission.",
+            "pending": false
+          },
+          {
+            "id": "8.10",
+            "heading": "Emergency Safety Action",
+            "body": "Content presenting an immediate safety risk, serious privacy infringement or a legal requirement to stop public access may first be hidden or lawfully deleted. The administrator must record the reason and applicable basis. Emergency action must not be used for ordinary political opinions, AI creation disputes or ordinary promotion disputes. Where safe and applicable, authors should still have an opportunity to explain and appeal.",
+            "pending": false
+          },
+          {
+            "id": "8.11",
+            "heading": "Locked",
+            "body": "Locked threads no longer accept ordinary replies. Where there is no safety risk or other reason requiring deletion, posts and associated administrative explanations should generally remain readable until normal capacity eviction.",
+            "pending": false
+          },
+          {
+            "id": "8.12",
+            "heading": "Deletion of Violating Content",
+            "body": "Deletion is a further step beyond ordinary locking. Administrators must explain its necessity and specific reasons. Except for emergency action and legal obligations, direct deletion must not bypass ordinary review.",
+            "pending": false
+          },
+          {
+            "id": "8.13",
+            "heading": "Handling Individual Replies",
+            "body": "If only one reply is involved, handling that reply should be prioritized. A normal thread must not be locked because some replies violate rules without sufficient reason.",
+            "pending": false
+          },
+          {
+            "id": "8.14",
+            "heading": "Reports",
+            "body": "All users may anonymously report potentially violating content. A report does not establish a violation. Administrators must not decide punishment solely from report counts. Malicious, repeated or false reports may be handled under relevant conduct rules.",
+            "pending": false
+          },
+          {
+            "id": "8.15",
+            "heading": "Normal Capacity Eviction",
+            "body": "Orfrums retains at most 120 threads per board. Automatic deletion due to board capacity is ordinary content lifecycle management and is not punishment for a violation. Normal eviction does not require a Review Period.",
+            "pending": false
+          },
+          {
+            "id": "8.16",
+            "heading": "Retention of Review Records",
+            "body": "Review and administrative records should be retained for a reasonable period so users can inspect reasons and history. Retention periods, expiry cleanup and related privacy protections will be established separately.",
+            "pending": true
+          }
+        ]
+      }
+    ],
+    "appendix": "# Appendix: Platform Operation\n\nOrfrums currently operates as follows:\n\n| Item | Rule |\n|---|---|\n| Ordinary user accounts | Registration is not required |\n| Posting | Anonymous plain text |\n| Text length | Up to 2,000 characters per submission |\n| Threads per page | Up to 12 |\n| Pages per board | Up to 10 |\n| Threads per board | Up to 120 |\n| Thread ordering | Posting time and last valid reply time |\n| Personalized recommendations | None |\n| Image upload | Not currently supported |\n| Permanent post archives | None |\n| Moderation | Manual |\n\n# Closing\n\nOrfrums respects users' rights to express themselves freely, share knowledge, participate in discussion and question administrative decisions.\n\nCommunity Rules establish clear conduct boundaries within which people with different views can communicate.\n\nUsers should be accountable for their conduct, and administrators should be accountable for their decisions.\n\nAdministrative power should remain subject to clear rules, sufficient reasons and necessary oversight.\n\n**Orfrums — Free expression. Open discussion.**"
+  }
+}

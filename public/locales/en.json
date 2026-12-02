@@ -1,28 +1,58 @@
 {
-  "home": "Home", "boards": "Boards", "rules": "Rules", "about": "About",
-  "navigation": "Main navigation", "theme": "Switch color theme",
-  "lightTheme": "Light", "darkTheme": "Dark",
+  "home": "Home",
+  "boards": "Boards",
+  "rules": "Rules",
+  "about": "About",
+  "navigation": "Main navigation",
+  "theme": "Switch color theme",
+  "lightTheme": "Light",
+  "darkTheme": "Dark",
   "intro": "Discuss ideas, share projects, and meet other perspectives. No account required.",
-  "browse": "Browse boards", "communityBoards": "Community boards",
+  "browse": "Browse boards",
+  "communityBoards": "Community boards",
   "footer": "An independent anonymous forum",
-  "loading": "Loading…", "loadError": "Could not load this page. Try again shortly.",
-  "empty": "No threads on this page.", "emptyBoards": "No boards are available.",
-  "new": "New thread", "published": "Posted", "activity": "Last active",
-  "replies": "Replies", "pagination": "Thread pages",
-  "anonymous": "Anonymous", "untitled": "Thread #{id}",
-  "missing": "Page not found", "missingBody": "This page may have moved or the thread may have expired.",
+  "loading": "Loading…",
+  "loadError": "Could not load this page. Try again shortly.",
+  "empty": "No threads on this page.",
+  "emptyBoards": "No boards are available.",
+  "new": "New thread",
+  "published": "Posted",
+  "activity": "Last active",
+  "replies": "Replies",
+  "pagination": "Thread pages",
+  "anonymous": "Anonymous",
+  "untitled": "Thread #{id}",
+  "missing": "Page not found",
+  "missingBody": "This page may have moved or the thread may have expired.",
   "draft": "Draft · pending project owner approval",
   "policies": [
-    ["Community Rules", "Community rules are pending confirmation."],
-    ["Promotion Policy", "The promotion policy is pending confirmation."],
-    ["AI Content Policy", "The AI content policy is pending confirmation."],
-    ["Moderation Policy", "The moderation policy is pending confirmation. Orfrums aims to make moderation actions transparent."],
-    ["Privacy Policy", "The privacy policy is pending confirmation. Orfrums does not require accounts or build behavioral profiles."]
+    [
+      "Community Rules",
+      "Community rules are pending confirmation."
+    ],
+    [
+      "Promotion Policy",
+      "The promotion policy is pending confirmation."
+    ],
+    [
+      "AI Content Policy",
+      "The AI content policy is pending confirmation."
+    ],
+    [
+      "Moderation Policy",
+      "The moderation policy is pending confirmation. Orfrums aims to make moderation actions transparent."
+    ],
+    [
+      "Privacy Policy",
+      "The privacy policy is pending confirmation. Orfrums does not require accounts or build behavioral profiles."
+    ]
   ],
   "aboutBody": "Orfrums combines Orfreon and Forums. It is an independent, lightweight, bilingual anonymous forum for free expression and open discussion.",
   "aboutRetention": "Each board keeps up to 120 threads in order of recent activity. When a board fills up, its least recently active thread and its replies are removed from the forum.",
-  "title": "Title (optional, up to 120 characters)", "content": "Post text",
-  "submit": "Post anonymously", "sending": "Posting…",
+  "title": "Title (optional, up to 120 characters)",
+  "content": "Post text",
+  "submit": "Post anonymously",
+  "sending": "Posting…",
   "anonymousOp": "Anonymous (OP)",
   "quoteReply": "Quote",
   "replyText": "Reply text",
@@ -178,5 +208,7 @@
   "mod_outcome": "Outcome",
   "mod_back_list": "Refresh list",
   "mod_field": "Field",
-  "mod_value": "Value"
+  "mod_value": "Value",
+  "mod_select_rules": "Select applicable provisions",
+  "mod_rules_not_effective": "No provisions are currently effective for ordinary review."
 }

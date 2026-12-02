@@ -1,3 +1,4 @@
+import { activeRuleIds, rulesVersion } from './rules';
 import { adminSession, requireAdmin, sameOrigin, takeBudget } from './admin-session';
 import { error, HttpError, json, method, readJson } from './http';
 import { hashOwnershipToken } from './ownership';
@@ -130,16 +131,30 @@ async function respond(request: Request, env: ModerationEnv, url: URL,id: number
   return row ? json({ok:true,data:row}) : error(403,'ownership_or_state');
 }
 
-async function startCase(env: ModerationEnv, body: Record<string,unknown>) {
+async function startCase(env: ModerationEnv, body: Record<string,unknown>, url: URL) {
   const type = kind(body.kind);
   const id = number(body.id);
-  const rule = identifier(body.rule);
-  const version = identifier(body.version);
+  const urgent = body.action === 'hide' || body.action === 'purge';
+  let rule: string;
+  let version: string;
+  if (urgent) {
+    rule = identifier(body.rule);
+    version = identifier(body.version);
+  } else {
+    const testMode = url.hostname === '127.0.0.1' && env.POSTING_MODE === 'testing' &&
+      body.rule === 'TEST-ONLY' && body.version === 'fixture';
+    const selected = testMode ? ['TEST-ONLY'] : body.rules;
+    const active = testMode ? ['TEST-ONLY'] : activeRuleIds();
+    if (!Array.isArray(selected) || selected.length === 0 || selected.length > 20 ||
+        selected.some(id => typeof id !== 'string' || !active.includes(id)) ||
+        new Set(selected).size !== selected.length) throw new HttpError(400,'rules_not_effective');
+    rule = selected.join(',');
+    version = testMode ? 'fixture' : rulesVersion;
+  }
   const reason = specific(body.reason);
   const evidence = field(body.evidence);
   const reportId = body.report_id == null ? null : number(body.report_id);
   if (reportId !== null && body.action !== 'start') throw new HttpError(400,'invalid_fields');
-  const urgent = body.action === 'hide' || body.action === 'purge';
   const risk = urgent ? field(body.risk,1,30) : '';
   if (urgent && !risks.includes(risk)) throw new HttpError(400,'invalid_fields');
   // Emergency cases publish only the category. For an immediate purge, never retain the evidence or free text.
@@ -234,7 +249,7 @@ async function admin(request: Request,env: ModerationEnv,url: URL) {
   sameOrigin(request,url);
   const body = await readJson(request);
   if (section === 'cases') {
-    return ['start','hide','purge'].includes(String(body.action)) ? startCase(env,body) : changeCase(env,body);
+    return ['start','hide','purge'].includes(String(body.action)) ? startCase(env,body,url) : changeCase(env,body);
   }
   if (section === 'reports') {
     const id = number(body.id);
