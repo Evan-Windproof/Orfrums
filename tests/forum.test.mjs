@@ -19,9 +19,9 @@ function run(...args) {
   execFileSync(process.execPath, [cli, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-async function start(state, writable) {
-  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state];
-  if (writable) args.push('--var', `OWNER_POSTING_SECRET:${key}`);
+async function start(state, mode, secret) {
+  const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state, '--var', `POSTING_MODE:${mode}`];
+  if (secret) args.push('--var', `OWNER_POSTING_SECRET:${secret}`);
   const worker = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   const closed = once(worker, 'close');
@@ -68,7 +68,7 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
     rmSync(directory, { recursive: true, force: true });
   });
   run('d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', state);
-  worker = await start(state, false);
+  worker = await start(state, 'closed', key);
 
   await t.test('public pages, database-backed boards, and read-only default', async () => {
     for (const page of ['/', '/boards', '/boards/tech', '/boards/tech/new', '/rules', '/about', '/js/forum.js', '/locales/zh-CN.json']) {
@@ -107,7 +107,7 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
     ${trigger}
   `);
   run('d1', 'execute', 'DB', '--local', '--persist-to', state, '--file', fixture);
-  worker = await start(state, true);
+  worker = await start(state, 'testing', key);
 
   await t.test('owner session is short-lived, signed, and required for writes', async () => {
     const bare = await worker.fetch(sessionRoute);
@@ -199,10 +199,44 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
     state, '--file', integrity, '--json'], { env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   assert.equal(JSON.parse(output)[0].results[0].orphan_count, 0);
 
-  worker = await start(state, false);
+  worker = await start(state, 'closed', key);
   await t.test('threads persist across restarts', async () => {
     const detail = await result(worker, `/api/threads/${persisted}`);
     assert.equal(detail.data.id, persisted);
     assert.equal((await result(worker, board)).data.total, 120);
   });
+});
+
+test('public and invalid modes, plus testing without a configured secret', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'orfrums-modes-'));
+  let worker;
+  t.after(async () => {
+    await worker?.stop();
+    rmSync(directory, { recursive: true, force: true });
+  });
+  run('d1', 'migrations', 'apply', 'DB', '--local', '--persist-to', directory);
+  worker = await start(directory, 'invalid', key);
+  const invalid = await post(worker, 'Invalid mode');
+  assert.equal(invalid.status, 403);
+  assert.equal((await invalid.json()).error.code, 'posting_disabled');
+  await worker.stop();
+
+  worker = await start(directory, 'testing');
+  const unavailable = await post(worker, 'Missing secret');
+  assert.equal(unavailable.status, 403);
+  assert.equal((await unavailable.json()).error.code, 'posting_unavailable');
+  assert.equal((await worker.fetch(sessionRoute)).status, 404);
+  await worker.stop();
+
+  worker = await start(directory, 'public', key);
+  assert.equal((await worker.fetch(sessionRoute)).status, 404);
+  assert.equal((await post(worker, 'Cross-origin', { headers: { Origin: 'https://example.invalid' } })).status, 403);
+  assert.equal((await post(worker, '😀'.repeat(2001))).status, 400);
+  assert.equal((await result(worker, board)).data.total, 0);
+  const created = await post(worker, 'Public mode fixture');
+  assert.equal(created.status, 201);
+  const { data } = await created.json();
+  const listed = (await result(worker, board)).data.threads;
+  assert.equal(listed[0].id, data.id);
+  assert.equal(listed[0].excerpt, 'Public mode fixture');
 });

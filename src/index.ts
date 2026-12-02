@@ -1,6 +1,6 @@
 import { createThread, getThread, listThreads, MAX_PAGES } from './threads';
 
-import { hasOwnerSession, openOwnerSession, ownerSecret } from './owner-session';
+import { hasOwnerSession, openOwnerSession, ownerSecret, securePostingUrl } from './owner-session';
 
 type ForumEnv = Env & { OWNER_POSTING_SECRET?: string };
 
@@ -82,10 +82,17 @@ async function readPost(request: Request) {
   return { title: title.trim() || null, content: body.content.trim() };
 }
 
+function postingMode(value: unknown) {
+  return value === 'testing' || value === 'public' ? value : 'closed';
+}
+
 async function authorizePost(request: Request, env: ForumEnv, url: URL) {
-  const secret = ownerSecret(env.OWNER_POSTING_SECRET, url);
-  if (!secret) throw new HttpError(403, 'posting_disabled');
+  const mode = postingMode(env.POSTING_MODE);
+  if (mode === 'closed' || !securePostingUrl(url)) throw new HttpError(403, 'posting_disabled');
   if (request.headers.get('Origin') !== url.origin) throw new HttpError(403, 'origin_denied');
+  if (mode === 'public') return;
+  const secret = ownerSecret(env.OWNER_POSTING_SECRET, url);
+  if (!secret) throw new HttpError(403, 'posting_unavailable');
   if (!await hasOwnerSession(request, url.origin, secret)) throw new HttpError(403, 'posting_denied');
 }
 
@@ -156,7 +163,8 @@ export default {
     let response;
     try {
       response = await (url.pathname === '/_owner/test-session'
-        ? openOwnerSession(request, url, ownerSecret(env.OWNER_POSTING_SECRET, url))
+        ? openOwnerSession(request, url, postingMode(env.POSTING_MODE) === 'testing'
+          ? ownerSecret(env.OWNER_POSTING_SECRET, url) : undefined)
         : isApi ? api(request, env, url) : page(request, env, url));
     } catch (cause) {
       if (cause instanceof HttpError) {

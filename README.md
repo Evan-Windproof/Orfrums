@@ -26,15 +26,25 @@ npx wrangler d1 migrations apply DB --remote
 npm run deploy
 ```
 
-打开部署命令返回的 `workers.dev` 地址，检查首页和 `/api/boards`。自定义域名候选为 `orfrums.evanwindproof.top`，项目负责人确认后可在 Workers & Pages 的 Domains & Routes 中添加。生产部署默认只读。CI 可使用账号 ID 和具备目标账号 Workers 部署及 D1 权限的 Cloudflare API Token，通过 CI 密钥配置。
+打开部署命令返回的 `workers.dev` 地址，检查首页和 `/api/boards`。自定义域名候选为 `orfrums.evanwindproof.top`，项目负责人确认后可在 Workers & Pages 的 Domains & Routes 中添加。现有生产部署使用负责人测试模式。CI 可使用账号 ID 和具备目标账号 Workers 部署及 D1 权限的 Cloudflare API Token，通过 CI 密钥配置。
 
-Open the `workers.dev` URL returned by Wrangler and check the home page and `/api/boards`. After owner confirmation, add the proposed domain `orfrums.evanwindproof.top` through Domains & Routes in Workers & Pages. Deployment is read-only by default. For CI, store the account ID and a scoped Cloudflare API token with Workers deployment and D1 permissions in the CI secret store.
+Open the `workers.dev` URL returned by Wrangler and check the home page and `/api/boards`. After owner confirmation, add the proposed domain `orfrums.evanwindproof.top` through Domains & Routes in Workers & Pages. The current production deployment uses owner-only testing mode. For CI, store the account ID and a scoped Cloudflare API token with Workers deployment and D1 permissions in the CI secret store.
 
 ### 授权发帖测试 / Authorized posting tests
 
-未设置 `OWNER_POSTING_SECRET` 时站点只读。负责人可在现有 Worker 中添加同名 Secret，使用随机的 64 位十六进制字符串，例如通过 `openssl rand -hex 32` 私下生成。使用 HTTPS，在浏览器地址栏直接打开 `/_owner/test-session`，在浏览器验证提示中输入用户名 `owner` 和该 Secret。浏览器随后跳转到板块目录。普通发帖表单无需输入密钥。会话有效期为 30 分钟，轮换或删除 Secret 可立即撤销全部会话。关闭测试后请删除 Secret。
+通过 Wrangler 的 `POSTING_MODE` 变量选择发帖模式。当前生产部署为 `testing`。未设置或配置错误的模式一律回退到 `closed`。
 
-The site is read-only without `OWNER_POSTING_SECRET`. Add this secret to the existing Worker to test posting as the owner. Use a random 64-character hex value generated privately, for example with `openssl rand -hex 32`. Open `/_owner/test-session` directly in the browser address bar over HTTPS and use the username `owner` and the secret in the browser prompt. The browser redirects to the boards, and the regular posting form uses a 30-minute session cookie. Rotate or delete the secret to revoke all sessions. Delete the secret when testing ends.
+Set the Wrangler variable `POSTING_MODE` to choose who can post. The production deployment uses `testing`. Missing or invalid mode values fall back to `closed`.
+
+| 模式 / Mode | 写入权限 / Write access |
+| --- | --- |
+| `closed` | 只读 / Read-only |
+| `testing` | 仅持有效测试会话的负责人 / Owners with a valid test session |
+| `public` | 同源请求可发帖，仍受现有验证、限流和容量限制 / Same-origin posting with existing validation, rate limits and retention |
+
+负责人通过同一个 Worker 的 `OWNER_POSTING_SECRET` 开启测试会话。使用随机的 64 位十六进制字符串，例如通过 `openssl rand -hex 32` 私下生成。用浏览器地址栏直接打开 HTTPS 地址的 `/_owner/test-session`，在浏览器验证提示中输入用户名 `owner` 和该 Secret。跳转到板块后，进入任一板块并选择“发起主题”。会话有效期为 30 分钟。轮换或删除 Secret 可撤销全部会话。测试模式下缺少有效 Secret 时，写入关闭。
+
+In testing mode, use the existing Worker's `OWNER_POSTING_SECRET` to start an owner session. Generate a random 64-character hex value privately, for example with `openssl rand -hex 32`. Open `/_owner/test-session` directly in the browser address bar over HTTPS. Enter `owner` and the secret in the browser prompt, then choose a board and start a thread. The session lasts 30 minutes. Rotating or deleting the secret revokes all sessions. Testing mode denies writes when the secret is absent or invalid.
 
 ```sh
 npx wrangler secret put OWNER_POSTING_SECRET
@@ -61,7 +71,7 @@ JSON responses use `{ok:true,data:...}` or `{ok:false,error:{code:...}}`. Body t
 | GET | `/api/boards` | Board directory |
 | GET | `/api/boards/:slug/threads?page=1` | Paginated threads |
 | GET | `/api/threads/:id` | Thread detail |
-| POST | `/api/boards/:slug/threads` | 201 for `{content,title?}` with a valid owner session and same-origin request |
+| POST | `/api/boards/:slug/threads` | 201 for `{content,title?}` with a same-origin request and valid posting-mode authorization |
 
 ## 验证 / Verification
 
