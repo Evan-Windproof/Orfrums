@@ -457,6 +457,11 @@ function render(data, draft) {
   if (path === '/about') {
     const body = node('div', null, { class: 'prose' });
     body.append(node('p', text('aboutBody')), node('p', text('aboutRetention')));
+    const source = node('p');
+    source.append(link(text('aboutLicense'),'https://github.com/Evan-Windproof/Orfrums/blob/main/LICENSE'), ' · ',
+      link('GitHub','https://github.com/Evan-Windproof/Orfrums'), ' · ',
+      link('orfrums.evanwindproof.top','https://orfrums.evanwindproof.top/'));
+    body.append(source);
     return [heading(text('about')), body];
   }
   if (boardMatch) return boardMatch[2] ? postForm(data.board, draft) : boardThreads(data);
