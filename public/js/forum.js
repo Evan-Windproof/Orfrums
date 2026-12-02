@@ -1,3 +1,5 @@
+import { moderationUI } from './moderation.js';
+
 const select = selector => document.querySelector(selector);
 const main = select('#main');
 const path = location.pathname;
@@ -60,7 +62,7 @@ function chrome() {
   document.documentElement.lang = language;
   const nav = select('#navigation');
   nav.setAttribute('aria-label', text('navigation'));
-  nav.replaceChildren(...[['home', '/'], ['boards', '/boards'], ['rules', '/rules'], ['about', '/about']]
+  nav.replaceChildren(...[['home', '/'], ['boards', '/boards'], ['rules', '/rules'], ['about', '/about'], ['mod_public_log', '/moderation']]
     .map(([key, url]) => {
       const anchor = link(text(key), url);
       if (path === url) anchor.setAttribute('aria-current', 'page');
@@ -221,7 +223,16 @@ function postForm(board, draft) {
   return [link(`← ${name(board)}`, base, 'breadcrumb'), heading(text('new')), form];
 }
 
+const mod = () => moderationUI({node,link,text,api,language});
+
 async function loadPage() {
+  const parameters = new URLSearchParams(location.search);
+  if (path === '/moderation') return api('/api/moderation?' + parameters);
+  if (path === '/admin') {
+    const section = mod().sections.includes(parameters.get('section')) ? parameters.get('section') : 'overview';
+    try { return { section, data: await api('/api/admin/' + section + '?' + parameters) }; }
+    catch (error) { if (error.status === 403) return {section,data:null}; throw error; }
+  }
   if (path === '/' || path === '/boards') return api('/api/boards');
   if (boardMatch) {
     const query = new URLSearchParams(location.search).getAll('page');
@@ -234,10 +245,10 @@ async function loadPage() {
     const query = new URLSearchParams(location.search);
     const reply = query.get('reply');
     const pagination = new URLSearchParams(reply === null ? { page: query.get('page') ?? '1' } : { target: reply });
-    const [{ boards }, replies] = await Promise.all([
-      api('/api/boards'), api(`/api/threads/${thread.id}/replies?${pagination}`),
+    const [{ boards }, replies, moderation] = await Promise.all([
+      api('/api/boards'), api(`/api/threads/${thread.id}/replies?${pagination}`), api(`/api/moderation?thread=${thread.id}`),
     ]);
-    return { thread, board: boards.find(board => board.slug === thread.board_slug), replies };
+    return { thread, board: boards.find(board => board.slug === thread.board_slug), replies, moderation };
   }
   return null;
 }
@@ -246,7 +257,7 @@ let replyDraft = '';
 let replyAttempt;
 let replySending = false;
 
-function threadDetail({ thread, board, replies }) {
+function threadDetail({ thread, board, replies, moderation }) {
   const root = `/threads/${thread.id}`;
   const references = { thread: thread.id, replies: new Set(replies.reply_ids) };
   const locked = replies.status === 'locked';
@@ -282,10 +293,16 @@ function threadDetail({ thread, board, replies }) {
       const headers = { 'Content-Type': 'application/json' };
       const token = localStorage.getItem(`orfrums-owner-${thread.id}`);
       if (token) headers['X-Thread-Ownership'] = token;
+      const replyOwner = crypto.getRandomValues(new Uint8Array(32));
+      const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+      if (!replyAttempt.owner) replyAttempt.owner = hex(replyOwner);
+      const rawOwner = Uint8Array.from(replyAttempt.owner.match(/../g), value => parseInt(value, 16));
+      const ownershipHash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', rawOwner)));
       const reply = await api(`/api${root}/replies`, {
         method: 'POST', headers,
-        body: JSON.stringify({ content: replyAttempt.content, request_id: replyAttempt.id }),
+        body: JSON.stringify({ content: replyAttempt.content, request_id: replyAttempt.id, ownership_hash: ownershipHash }),
       });
+      try { localStorage.setItem(`orfrums-reply-owner-${reply.id}`, replyAttempt.owner); } catch { /* Reply still succeeded. */ }
       replyDraft = '';
       location.href = `${root}?reply=${reply.id}#r${reply.id}`;
     } catch (error) {
@@ -311,7 +328,7 @@ function threadDetail({ thread, board, replies }) {
 
   const article = node('article', null, { class: 'thread-body', id: 't' + thread.id });
   thread.reply_count = replies.total;
-  article.append(heading(threadTitle(thread)), metadata(thread), postText(thread.content, references), quote('t' + thread.id));
+  article.append(heading(threadTitle(thread)), metadata(thread), postText(thread.content, references), quote('t' + thread.id), ' ', mod().reportLink('thread',thread.id));
   const section = node('section', null, { class: 'thread-replies' });
   section.append(node('h2', `${text('replies')} (${replies.total})`));
   if (replies.target_missing) section.append(node('p', text('missingReference'), { role: 'status' }));
@@ -322,7 +339,7 @@ function threadDetail({ thread, board, replies }) {
     meta.append(link(`#r${reply.id}`, `#r${reply.id}`),
       node('span', text(reply.is_op ? 'anonymousOp' : 'anonymous')),
       node('time', format.format(new Date(reply.created_at)), { datetime: reply.created_at }),
-      quote('r' + reply.id));
+      quote('r' + reply.id), mod().reportLink('reply',reply.id));
     row.append(meta, postText(reply.content, references));
     section.append(row);
   }
@@ -334,10 +351,13 @@ function threadDetail({ thread, board, replies }) {
     section.append(pages);
   }
   section.append(available ? form : node('p', strings.errors[locked ? 'thread_locked' : 'reply_limit']));
-  return [link(`← ${board ? name(board) : text('boards')}`, board ? `/boards/${encodeURIComponent(board.slug)}` : '/boards', 'breadcrumb'), article, section];
+  return [link(`← ${board ? name(board) : text('boards')}`, board ? `/boards/${encodeURIComponent(board.slug)}` : '/boards', 'breadcrumb'), article, ...(moderation.rows.length ? [mod().notices(moderation.rows,false,moderation.server_now)] : []), section];
 }
 
 function render(data, draft) {
+  if (path === '/moderation') return mod().publicPage(data,new URLSearchParams(location.search));
+  if (path === '/admin') return mod().adminPage(data.data,data.section);
+  if (path === '/report') return mod().reportPage();
   if (path === '/') {
     document.title = 'Orfrums';
     return [node('p', text('intro')), node('h1', text('communityBoards')), boardList(data.boards)];

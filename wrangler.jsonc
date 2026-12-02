@@ -11,6 +11,7 @@
     "run_worker_first": true
   },
   "vars": { "POSTING_MODE": "testing", "REPLY_LIMIT": "300" },
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": false },
   "d1_databases": [
     {
