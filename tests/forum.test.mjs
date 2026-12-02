@@ -437,6 +437,47 @@ test('moderation authentication, case timeline, reports, safe hiding, and retent
   assert.equal(log.filter(row=>row.case_id===expire && row.action==='deadline_expired').length,1);
   assert.equal((await request('/api/admin/settings',{key:'reply_limit',value:45},{cookie:adminCookie})).status,200);
   assert.equal((await result(worker,'/api/threads/1/replies')).data.limit,45);
+  await worker.stop();
+  worker = undefined;
+  const moderationMigration = readFileSync(new URL('../migrations/0004_moderation.sql',import.meta.url),'utf8');
+  const writeTrigger = moderationMigration.slice(
+    moderationMigration.indexOf('CREATE TRIGGER threads_posting_budget'),
+    moderationMigration.indexOf('DROP TRIGGER replies_posting_budget'),
+  );
+  writeFileSync(seed,`
+    DROP TRIGGER threads_posting_budget;
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<116)
+    INSERT INTO threads(board_id,content,ownership_token_hash)
+    SELECT (SELECT id FROM boards WHERE slug='general'),'Capacity fixture','fixture' FROM n;
+    ${writeTrigger}
+    UPDATE threads SET last_activity_at='2020-01-01T00:00:00.000Z' WHERE id=1;
+    UPDATE threads SET last_activity_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','+1 second') WHERE id=2;
+    DELETE FROM posting_budget;
+  `);
+  run('d1','execute','DB','--local','--persist-to',directory,'--file',seed);
+  worker = await start(directory,'testing',key,300,adminKey);
+  const resumedPosting = await worker.fetch(sessionRoute,{redirect:'manual',headers:{Authorization:`Basic ${Buffer.from(`owner:${key}`).toString('base64')}`}});
+  const raceCookie = resumedPosting.headers.get('Set-Cookie').split(';')[0];
+  const lockTarget = 2;
+  assert.equal((await manage({id:admit,action:'withdraw',reason:'This resets the test decision.',summary:'Reset test decision.'})).status,200);
+  const openForLock = await open(lockTarget);
+  const [review, reply, newer, lock, racingReply] = await Promise.all([
+    manage({...rule,id:1,action:'start'}),
+    request('/api/threads/1/replies',{content:'Eviction race fixture',request_id:randomUUID()},{cookie:raceCookie}),
+    request(board,{content:'New capacity fixture'},{cookie:raceCookie}),
+    response(openForLock,'admit'),
+    request(`/api/threads/${lockTarget}/replies`,{content:'Lock race fixture',request_id:randomUUID()},{cookie:raceCookie}),
+  ]);
+  assert.equal(newer.status,201);
+  assert.equal(lock.status,200);
+  assert([201,409].includes(racingReply.status));
+  assert([201,409].includes(review.status));
+  assert([201,404].includes(reply.status));
+  assert.equal((await result(worker,board)).data.total,119); // Includes 120 stored threads and one hidden thread.
+  assert.equal((await result(worker,`/api/threads/${lockTarget}`)).data.status,'locked');
+  const oldReply = await worker.fetch('/api/threads/1/replies');
+  if (reply.status===201) assert.equal((await oldReply.json()).data.total,1);
+  else assert.equal(oldReply.status,404);
   assert.equal((await request('/api/admin/session',undefined,{method:'DELETE',cookie:adminCookie})).status,200);
   assert.equal((await worker.fetch('/api/admin/overview',{headers:{Cookie:adminCookie}})).status,403);
 });
