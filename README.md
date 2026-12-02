@@ -93,3 +93,12 @@ npm run deploy -- --dry-run
 Integration tests run Wrangler and local D1 in a temporary directory. For remote write checks, use the separate test database to avoid evicting live threads.
 
 规则草案 / Policy drafts · [简体中文](docs/zh-CN/community-rules.md) · [English](docs/en/community-rules.md)
+
+## 管理与审判 / Administration and review
+
+- 管理后台位于 `/admin`，公开日志位于 `/moderation`。设置独立的 `ADMIN_SECRET` 后，使用该密钥登录后台。请使用密码管理器生成至少 32 个随机字母、数字、下划线或连字符，建议使用 64 字符十六进制密钥。`OWNER_POSTING_SECRET` 仅供发帖测试，两个密钥必须不同。管理会话最长 30 分钟，退出会撤销当前会话，轮换密钥会撤销旧会话。
+- Set the separate `ADMIN_SECRET` in **Workers & Pages → orfrums → Settings → Variables and Secrets**, as a Secret. A privately generated 64-character hexadecimal value is recommended. From an authenticated Wrangler terminal, use `npx wrangler secret put ADMIN_SECRET`. Use that secret at `/admin`. Keep production posting in `testing`.
+- 普通审判使用服务器 UTC 时间，回应期限为 24 小时。每五分钟运行一次定时检查，API 同时核对到期情况。普通争议提交申辩后会保留在等待复审，管理员可以撤销或记录复审理由。
+- Public summaries and evidence descriptions must be redacted. Use a rule identifier and version that actually apply. Any verification rules must be marked `TEST-ONLY`. Emergency public events contain an action and risk category, with private notes kept separate. Use immediate deletion for material that cannot be retained safely, and write only a safe description of the reason.
+- 容量淘汰或删除后，审判元数据默认保留 30 天。后台可调整保留期限。公开日志保留处置元数据和脱敏摘要，不保留完整帖子。普通数据库日志是追加式操作记录，并不提供密码学防篡改保证。
+- Thread and reply authors can respond from the browser that holds the per-post proof. Credentials discarded by earlier repository versions cannot be recovered. The Phase 3 migration is additive and applies with the existing `npx wrangler d1 migrations apply DB --remote` command.

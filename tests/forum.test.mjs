@@ -19,8 +19,9 @@ function run(...args) {
   execFileSync(process.execPath, [cli, ...args], { env, stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-async function start(state, mode, secret, replyLimit = 300) {
+async function start(state, mode, secret, replyLimit = 300, adminKey) {
   const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state, '--var', `POSTING_MODE:${mode}`, '--var', `REPLY_LIMIT:${replyLimit}`];
+  if (adminKey) args.push('--var', `ADMIN_SECRET:${adminKey}`);
   if (secret) args.push('--var', `OWNER_POSTING_SECRET:${secret}`);
   const worker = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
@@ -318,4 +319,124 @@ test('reply creation, OP proof, replay, paging, bumping and locking', async t =>
   assert.equal(target.page, 2);
   assert.deepEqual(target.replies, [last]);
   assert.equal((await result(worker, `${endpoint}?target=9999`)).data.target_missing, true);
+});
+
+test('moderation authentication, case timeline, reports, safe hiding, and retention', async t => {
+  const directory = mkdtempSync(join(tmpdir(), 'orfrums-moderation-'));
+  const adminKey = randomBytes(32).toString('hex');
+  const token = randomBytes(32);
+  const hash = createHash('sha256').update(token).digest('hex');
+  let worker;
+  t.after(async () => {
+    await worker?.stop();
+    rmSync(directory,{recursive:true,force:true});
+  });
+  run('d1','migrations','apply','DB','--local','--persist-to',directory);
+  const seed = join(directory,'seed.sql');
+  writeFileSync(seed,`
+    WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i+1 FROM n WHERE i<6)
+    INSERT INTO threads(board_id,title,content,ownership_token_hash)
+    SELECT (SELECT id FROM boards WHERE slug='general'),'Fixture '||i,'Private fixture '||i,'${hash}' FROM n;
+    INSERT INTO replies(thread_id,content,ownership_token_hash) VALUES(3,'Fixture reply','${hash}');
+    DELETE FROM posting_budget;
+  `);
+  run('d1','execute','DB','--local','--persist-to',directory,'--file',seed);
+  worker = await start(directory,'testing',key,300,adminKey);
+  let adminCookie;
+  const request = (path, body, {method='POST', cookie, owner, origin=worker.origin}={}) =>
+    worker.fetch(path,{method,headers:{'Content-Type':'application/json',Origin:origin,
+      ...(cookie ? {Cookie:cookie} : {}), ...(owner ? {'X-Post-Ownership':owner} : {})},
+      ...(body === undefined ? {} : {body:JSON.stringify(body)})});
+  const authenticate = async password => request('/api/admin/session',{password});
+  const login = async () => {
+    const response = await authenticate(adminKey);
+    assert.equal(response.status,200);
+    assert.match(response.headers.get('Set-Cookie'), /^__Host-orfrums-admin=.*HttpOnly; Secure; SameSite=Strict$/);
+    return response.headers.get('Set-Cookie').split(';')[0];
+  };
+  const manage = body => request('/api/admin/cases',body,{cookie:adminCookie});
+  const rule = { kind:'thread',rule:'TEST-ONLY',version:'fixture',reason:'This is a concrete test reason.',evidence:'PRIVATE evidence fixture.',
+    summary:'This is a redacted test reason.',public_evidence:'Safe summary of test evidence.' };
+  const open = async (id, action='start', extras={}) => {
+    const response = await manage({...rule,action,id,...extras});
+    assert.equal(response.status,201,await response.clone().text());
+    return (await response.json()).data.id;
+  };
+  const response = (id, action, owner=token.toString('hex')) => request(`/api/moderation/${id}/response`,{
+    response:action,content:'Author statement fixture.'
+  },{owner});
+  const state = async id => (await result(worker,`/api/moderation?case=${id}`)).data.rows[0];
+
+  assert.equal((await worker.fetch('/api/admin/overview')).status,403);
+  assert.equal((await authenticate(key)).status,403);
+  adminCookie = await login();
+  assert.equal((await request('/api/admin/cases',{...rule,id:1,action:'start'},{cookie:adminCookie,origin:'https://example.invalid'})).status,403);
+  assert.equal((await manage({...rule,id:1,action:'start',reason:'违反规定'})).status,400);
+  const appeal = await open(1);
+  const pending = await state(appeal);
+  assert.equal(Date.parse(pending.deadline_at)-Date.parse(pending.started_at),86400000);
+  assert.equal((await result(worker,'/api/threads/1')).data.status,'under_review');
+  assert.equal((await response(appeal,'appeal',hash)).status,403);
+  assert.equal((await response(appeal,'appeal')).status,200);
+  assert.equal((await state(appeal)).status,'pending_re_review');
+
+  const admit = await open(2);
+  assert.equal((await response(admit,'admit')).status,200);
+  assert.equal((await result(worker,'/api/threads/2')).data.status,'locked');
+  const posting = await worker.fetch(sessionRoute,{redirect:'manual',headers:{Authorization:`Basic ${Buffer.from(`owner:${key}`).toString('base64')}`}});
+  const postingCookie = posting.headers.get('Set-Cookie').split(';')[0];
+  assert.equal((await worker.fetch('/api/admin/overview',{headers:{Cookie:postingCookie}})).status,403);
+  const locked = await request('/api/threads/2/replies',{content:'Locked fixture',request_id:randomUUID()},{cookie:postingCookie});
+  assert.equal(locked.status,409);
+  assert.equal((await locked.json()).error.code,'thread_locked');
+
+  const hiddenReply = await open(1,'hide',{kind:'reply',risk:'privacy'});
+  assert.equal((await result(worker,'/api/threads/3/replies')).data.total,0);
+  assert.equal((await state(hiddenReply)).summary,'');
+  assert.equal((await manage({id:hiddenReply,action:'withdraw',reason:'The test risk was not present.',summary:'Test decision was withdrawn.'})).status,200);
+  assert.equal((await result(worker,'/api/threads/3/replies')).data.total,1);
+
+  const report = {kind:'thread',id:3,category:'spam',note:'PRIVATE report fixture.',request_id:randomUUID()};
+  assert.equal((await request('/api/reports',report)).status,201);
+  assert.equal((await request('/api/reports',{...report,request_id:randomUUID()})).status,200);
+  assert.equal((await result(worker,'/api/threads/3')).data.status,'normal');
+  assert.equal((await state(appeal)).evidence_summary,'Safe summary of test evidence.');
+
+  const expire = await open(4);
+  const removed = await open(3,'purge',{risk:'legal_safety'});
+  assert.equal((await state(removed)).status,'deleted');
+  assert.equal((await worker.fetch('/threads/3')).status,404);
+  assert.equal((await worker.fetch('/api/threads/3/replies')).status,404);
+  const hidden = await open(6,'hide',{risk:'privacy'});
+  assert.equal((await worker.fetch('/api/threads/6')).status,404);
+  assert.equal((await worker.fetch('/api/threads/6/replies')).status,404);
+  const expiredTarget = await open(5);
+  const logs = JSON.stringify(await result(worker,'/api/moderation'));
+  for (const privateData of ['PRIVATE evidence', 'PRIVATE report', 'Private fixture', hash, 'Author statement fixture.']) {
+    assert.equal(logs.includes(privateData),false);
+  }
+  await worker.stop();
+  worker = undefined;
+  writeFileSync(seed,`
+    UPDATE moderation_cases SET deadline_at='2020-01-01T00:00:00.000Z' WHERE id IN (${appeal},${expire});
+    DELETE FROM threads WHERE id=5;
+  `);
+  run('d1','execute','DB','--local','--persist-to',directory,'--file',seed);
+  worker = await start(directory,'testing',key,300,adminKey);
+  assert.equal((await state(expire)).status,'locked');
+  assert.equal((await state(expire)).action,'deadline_expired');
+  assert.equal((await state(appeal)).status,'pending_re_review');
+  assert.equal((await response(expiredTarget,'appeal')).status,200);
+  assert.equal((await state(expiredTarget)).status,'pending_re_review');
+  assert.equal((await worker.fetch('/api/threads/5')).status,404);
+  assert.equal((await manage({id:appeal,action:'re_review',reason:'Further evaluation is required.',summary:'Review remains pending.'})).status,200);
+  assert.equal((await state(appeal)).status,'pending_re_review');
+  assert.equal((await manage({id:appeal,action:'withdraw',reason:'The test decision was incorrect.',summary:'The test decision was withdrawn.'})).status,200);
+  assert.equal((await result(worker,'/api/threads/1')).data.status,'normal');
+  const log = (await result(worker,'/api/moderation')).data.rows;
+  assert.equal(log.filter(row=>row.case_id===expire && row.action==='deadline_expired').length,1);
+  assert.equal((await request('/api/admin/settings',{key:'reply_limit',value:45},{cookie:adminCookie})).status,200);
+  assert.equal((await result(worker,'/api/threads/1/replies')).data.limit,45);
+  assert.equal((await request('/api/admin/session',undefined,{method:'DELETE',cookie:adminCookie})).status,200);
+  assert.equal((await worker.fetch('/api/admin/overview',{headers:{Cookie:adminCookie}})).status,403);
 });

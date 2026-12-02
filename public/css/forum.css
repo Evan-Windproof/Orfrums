@@ -78,3 +78,12 @@ form [role="status"]:empty { display: none; }
 .thread-replies { margin-top: .75rem; border-top: 1px solid var(--border); padding-top: .55rem; }
 .thread-replies form, .thread-replies > p { margin-top: .65rem; }
 .thread-row:target, .thread-body:target { background: var(--secondary); }
+
+.table-scroll { overflow-x: auto; margin: .6rem 0; }
+.table-scroll table { width: 100%; border-collapse: collapse; }
+.table-scroll th, .table-scroll td { padding: .3rem .5rem; border: 1px solid var(--border); text-align: start; vertical-align: top; }
+.table-scroll th { background: var(--secondary); }
+.moderation-nav { display: flex; flex-wrap: wrap; gap: .3rem .8rem; margin-bottom: .5rem; }
+.moderation-form { margin: .65rem 0; }
+.moderation-form input, .moderation-form textarea, .moderation-form select { display: block; font: inherit; }
+.moderation-form textarea { min-height: 4rem; }
