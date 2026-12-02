@@ -32,19 +32,18 @@ Open the `workers.dev` URL returned by Wrangler and check the home page and `/ap
 
 ### 授权发帖测试 / Authorized posting tests
 
-复制该配置到独立测试 Worker，修改 Worker 名并绑定一个独立的测试 D1，完成迁移和部署。对该测试 Worker 执行以下命令，根据提示输入至少 32 字符的随机共享密钥。通过私下渠道向授权测试者提供密钥，测试者可从任意板块的发帖表单匿名投稿。设置或删除密钥时请确认目标 Worker。
+未设置 `OWNER_POSTING_SECRET` 时站点只读。负责人可在现有 Worker 中添加同名 Secret，使用随机的 64 位十六进制字符串，例如通过 `openssl rand -hex 32` 私下生成。使用 HTTPS，在浏览器地址栏直接打开 `/_owner/test-session`，在浏览器验证提示中输入用户名 `owner` 和该 Secret。浏览器随后跳转到板块目录。普通发帖表单无需输入密钥。会话有效期为 30 分钟，轮换或删除 Secret 可立即撤销全部会话。关闭测试后请删除 Secret。
 
-For authorized writes, copy the config for a separately named test Worker with a separate D1 database, then apply migrations and deploy that test instance. Run the following against the test config and enter a random shared key of at least 32 characters when prompted. Give the key privately to test participants. The form accepts it without user accounts or identity data.
+The site is read-only without `OWNER_POSTING_SECRET`. Add this secret to the existing Worker to test posting as the owner. Use a random 64-character hex value generated privately, for example with `openssl rand -hex 32`. Open `/_owner/test-session` directly in the browser address bar over HTTPS and use the username `owner` and the secret in the browser prompt. The browser redirects to the boards, and the regular posting form uses a 30-minute session cookie. Rotate or delete the secret to revoke all sessions. Delete the secret when testing ends.
 
 ```sh
-npx wrangler secret put POSTING_KEY --config wrangler.test.jsonc
-# 关闭测试写入 / Disable test posting
-npx wrangler secret delete POSTING_KEY --config wrangler.test.jsonc
+npx wrangler secret put OWNER_POSTING_SECRET
+npx wrangler secret delete OWNER_POSTING_SECRET
 ```
 
-共享密钥授权整个测试组。数据库以 UTC 分钟为单位提供全站每分钟 10 条成功写入的配额。分钟边界两侧各有独立配额。密钥泄露可由运营方轮换或删除。应用层不收集 IP、不保存发帖密钥到浏览器存储，Worker 请求日志和追踪在默认配置中关闭。D1 平台恢复能力遵循 Cloudflare 自身的数据保留服务。
+测试使用现有论坛数据库。请在空闲板块发测试帖，避免触发容量淘汰。既有全站每 UTC 分钟十帖限额仍适用。浏览器不会通过前端脚本保存或读取授权密钥，Worker 请求日志默认关闭。
 
-The shared key grants posting access to the test group. The database allows ten successful posts per UTC clock minute across all boards, with a separate allowance on either side of a minute boundary. Rotate or delete a compromised key. The application collects no IP addresses and does not retain the key in browser storage. Worker request logs and traces are disabled in the supplied configuration. Provider-level recovery retention follows Cloudflare's D1 service.
+Testing writes to the existing forum database. Use a board below capacity to avoid triggering retention. The existing global budget of ten posts per UTC clock minute still applies. Frontend scripts neither store nor read the owner secret, and Worker request logs are disabled by default.
 
 ## 数据模型与接口 / Data model and API
 
@@ -62,7 +61,7 @@ JSON responses use `{ok:true,data:...}` or `{ok:false,error:{code:...}}`. Body t
 | GET | `/api/boards` | Board directory |
 | GET | `/api/boards/:slug/threads?page=1` | Paginated threads |
 | GET | `/api/threads/:id` | Thread detail |
-| POST | `/api/boards/:slug/threads` | 201 for `{content,title?}` with a valid bearer posting key |
+| POST | `/api/boards/:slug/threads` | 201 for `{content,title?}` with a valid owner session and same-origin request |
 
 ## 验证 / Verification
 

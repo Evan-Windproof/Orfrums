@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn, execFileSync } from 'node:child_process';
+import { createHmac, randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,8 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 
 const cli = fileURLToPath(new URL('../node_modules/wrangler/bin/wrangler.js', import.meta.url));
-const key = 'orfrums-integration-test-key-0123456789';
+const key = randomBytes(32).toString('hex');
+const sessionRoute = '/_owner/test-session';
 const board = '/api/boards/general/threads';
 const env = { ...process.env, WRANGLER_SEND_METRICS: 'false' };
 
@@ -19,7 +21,7 @@ function run(...args) {
 
 async function start(state, writable) {
   const args = [cli, 'dev', '--local', '--ip', '127.0.0.1', '--port', '0', '--persist-to', state];
-  if (writable) args.push('--var', `POSTING_KEY:${key}`);
+  if (writable) args.push('--var', `OWNER_POSTING_SECRET:${key}`);
   const worker = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let output = '';
   const closed = once(worker, 'close');
@@ -32,7 +34,7 @@ async function start(state, writable) {
   try {
     for (let attempt = 0; attempt < 200; attempt++) {
       const address = output.match(/Ready on (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
-      if (address) return { fetch: (path, options) => fetch(address + path, options), stop };
+      if (address) return { origin: address, fetch: (path, options) => fetch(address + path, options), stop };
       if (worker.exitCode !== null) break;
       await delay(100);
     }
@@ -43,10 +45,10 @@ async function start(state, writable) {
   }
 }
 
-function post(worker, content, { title, token = key, headers = {} } = {}) {
+function post(worker, content, { title, cookie = worker.cookie, headers = {} } = {}) {
   return worker.fetch(board, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, ...headers },
+    headers: { 'Content-Type': 'application/json', Origin: worker.origin, ...(cookie ? { Cookie: cookie } : {}), ...headers },
     body: JSON.stringify({ content, title }),
   });
 }
@@ -83,6 +85,7 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
     const denied = await post(worker, 'Test');
     assert.equal(denied.status, 403);
     assert.equal((await denied.json()).error.code, 'posting_disabled');
+    assert.equal((await worker.fetch(sessionRoute)).status, 404);
     await result(worker, '/api/admin', 403);
     await result(worker, `${board}?page=11`, 400);
     await result(worker, `${board}?page=1&page=2`, 400);
@@ -106,8 +109,31 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
   run('d1', 'execute', 'DB', '--local', '--persist-to', state, '--file', fixture);
   worker = await start(state, true);
 
+  await t.test('owner session is short-lived, signed, and required for writes', async () => {
+    const bare = await worker.fetch(sessionRoute);
+    assert.equal(bare.status, 401);
+    assert.match(bare.headers.get('WWW-Authenticate'), /^Basic /);
+    const signIn = (password, headers = {}) => worker.fetch(sessionRoute, {
+      redirect: 'manual',
+      headers: { Authorization: `Basic ${Buffer.from(`owner:${password}`).toString('base64')}`, ...headers },
+    });
+    assert.equal((await signIn('wrong')).status, 401);
+    assert.equal((await signIn(key, { 'Sec-Fetch-Site': 'cross-site' })).status, 404);
+    const session = await signIn(key);
+    assert.equal(session.status, 303);
+    assert.equal(session.headers.get('Location'), '/boards');
+    const setCookie = session.headers.get('Set-Cookie');
+    assert.match(setCookie, /^__Host-orfrums-owner=.*; Max-Age=1800; Path=\/; Secure; HttpOnly; SameSite=Strict$/);
+    worker.cookie = setCookie.split(';')[0];
+    assert.equal((await post(worker, 'Test', { cookie: '' })).status, 403);
+    assert.equal((await post(worker, 'Test', { cookie: '', headers: { Authorization: `Bearer ${key}` } })).status, 403);
+    assert.equal((await post(worker, 'Test', { cookie: worker.cookie.replace(/.$/, value => value === '0' ? '1' : '0') })).status, 403);
+    const expired = Math.floor(Date.now() / 1000) - 1;
+    const signature = createHmac('sha256', key).update(`orfrums-owner-posting:v1:${worker.origin}:${expired}`).digest('hex');
+    assert.equal((await post(worker, 'Test', { cookie: `__Host-orfrums-owner=${expired}.${signature}` })).status, 403);
+  });
+
   await t.test('authorized anonymous writes validate Unicode, origin, and request size', async () => {
-    assert.equal((await post(worker, 'Test', { token: 'wrong' })).status, 403);
     assert.equal((await post(worker, 'Test', { headers: { Origin: 'https://example.invalid' } })).status, 403);
     assert.equal((await post(worker, '　\n ')).status, 400);
     assert.equal((await post(worker, '😀'.repeat(2001))).status, 400);
@@ -115,7 +141,7 @@ test('Phase 1 Worker, D1, and Static Assets', async t => {
     assert.equal((await post(worker, 'Text', { title: 'a'.repeat(121) })).status, 400);
     assert.equal((await worker.fetch(board, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      headers: { Cookie: worker.cookie, Origin: worker.origin, 'Content-Type': 'application/json' },
       body: new ReadableStream({ start(controller) {
         controller.enqueue(new Uint8Array(18000).fill(32));
         controller.enqueue(new Uint8Array(18000).fill(32));

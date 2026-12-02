@@ -26,7 +26,7 @@ function updateThemeLabel() {
   const theme = select('#theme');
   const dark = document.documentElement.dataset.theme === 'dark' ||
     (!document.documentElement.dataset.theme && themeMedia.matches);
-  theme.textContent = dark ? '☀' : '◐';
+  theme.textContent = text(dark ? 'lightTheme' : 'darkTheme');
   theme.setAttribute('aria-label', text('theme'));
   theme.setAttribute('aria-pressed', String(dark));
   theme.title = text('theme');
@@ -78,18 +78,15 @@ function name(board) {
   return language === 'zh-CN' ? board.name_zh : board.name_en;
 }
 
-function boardGrid(boards) {
-  if (!boards.length) return node('p', text('emptyBoards'), { class: 'dim' });
-  const grid = node('div', null, { class: 'boards' });
+function boardList(boards) {
+  if (!boards.length) return node('p', text('emptyBoards'));
+  const list = node('ul', null, { class: 'boards' });
   for (const board of boards) {
-    const card = link(null, `/boards/${encodeURIComponent(board.slug)}`, 'board');
-    const heading = node('strong', name(board));
-    const arrow = node('span', '↗', { class: 'board-arrow', 'aria-hidden': 'true' });
-    const description = language === 'zh-CN' ? board.description_zh : board.description_en;
-    card.append(heading, node('span', description, { class: 'dim' }), arrow);
-    grid.append(card);
+    const item = node('li');
+    item.append(link(`/${board.slug}/ — ${name(board)}`, `/boards/${encodeURIComponent(board.slug)}`));
+    list.append(item);
   }
-  return grid;
+  return list;
 }
 
 function heading(label) {
@@ -98,7 +95,7 @@ function heading(label) {
 }
 
 function missing() {
-  return [heading(text('missing')), node('p', text('missingBody')), link(text('browse'), '/boards', 'button')];
+  return [heading(text('missing')), node('p', text('missingBody')), link(text('browse'), '/boards')];
 }
 
 function metadata(thread) {
@@ -140,7 +137,7 @@ function threadTitle(thread) {
 function boardThreads(data) {
   const base = `/boards/${encodeURIComponent(data.board.slug)}`;
   const head = node('div', null, { class: 'section-head' });
-  head.append(heading(name(data.board)), link(text('new'), `${base}/new`, 'button'));
+  head.append(heading(name(data.board)), link(text('new'), `${base}/new`));
   const list = node('div');
   for (const thread of data.threads) {
     const row = node('article', null, { class: 'thread-row' });
@@ -149,7 +146,7 @@ function boardThreads(data) {
     row.append(title, node('p', thread.excerpt + (thread.truncated ? '…' : ''), { class: 'plain-text' }), metadata(thread));
     list.append(row);
   }
-  if (!data.threads.length) list.append(node('p', text('empty'), { class: 'dim' }));
+  if (!data.threads.length) list.append(node('p', text('empty')));
   const paging = node('nav', null, { class: 'pagination', 'aria-label': text('pagination') });
   for (let index = 1; index <= data.pages; index++) {
     paging.append(index === data.page
@@ -164,10 +161,9 @@ function postForm(board, draft) {
   const form = node('form');
   const title = node('input', null, { id: 'post-title', type: 'text' });
   const content = node('textarea', null, { id: 'post-content', required: '', 'aria-describedby': 'post-count' });
-  const counter = node('output', null, { id: 'post-count', for: 'post-content', class: 'dim' });
-  const key = node('input', null, { id: 'posting-key', type: 'password', required: '', autocomplete: 'off', 'aria-describedby': 'key-help' });
+  const counter = node('output', null, { id: 'post-count', for: 'post-content' });
   const status = node('p', '', { role: 'status' });
-  const submit = node('button', text('submit'), { class: 'button', type: 'submit' });
+  const submit = node('button', text('submit'), { type: 'submit' });
   title.value = draft?.title ?? '';
   content.value = draft?.content ?? '';
 
@@ -180,9 +176,7 @@ function postForm(board, draft) {
   count();
 
   form.append(node('label', text('title'), { for: title.id }), title,
-    node('label', text('content'), { for: content.id }), content, counter,
-    node('label', text('key'), { for: key.id }), key,
-    node('small', text('keyHelp'), { id: 'key-help', class: 'dim' }), submit, status);
+    node('label', text('content'), { for: content.id }), content, counter, submit, status);
   form.addEventListener('submit', async event => {
     event.preventDefault();
     if (!content.value.trim()) {
@@ -198,7 +192,7 @@ function postForm(board, draft) {
     try {
       const data = await api(`/api${base}/threads`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key.value}` },
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title: title.value, content: content.value }),
       });
       location.assign(`/threads/${data.id}`);
@@ -229,14 +223,13 @@ async function loadPage() {
 
 function render(data, draft) {
   if (path === '/') {
-    const hero = node('section', null, { class: 'hero' });
-    hero.append(heading(text('headline')), node('p', text('intro')), link(text('browse'), '/boards', 'button'));
-    return [hero, node('h2', text('communityBoards')), boardGrid(data.boards)];
+    document.title = 'Orfrums';
+    return [node('p', text('intro')), node('h1', text('communityBoards')), boardList(data.boards)];
   }
-  if (path === '/boards') return [heading(text('boards')), boardGrid(data.boards)];
+  if (path === '/boards') return [heading(text('boards')), boardList(data.boards)];
   if (path === '/rules') {
     const body = node('div', null, { class: 'prose' });
-    body.append(node('p', text('draft'), { class: 'dim' }));
+    body.append(node('p', text('draft')));
     for (const [title, description] of strings.policies) {
       const section = node('section');
       section.append(node('h2', title), node('p', description));
@@ -269,7 +262,7 @@ async function refresh() {
     if (version !== renderVersion) return;
     strings = locale;
     chrome();
-    main.replaceChildren(node('p', text('loading'), { role: 'status', class: 'dim' }));
+    main.replaceChildren(node('p', text('loading'), { role: 'status' }));
     const data = await loadPage();
     if (version === renderVersion) main.replaceChildren(...render(data, draft));
   } catch (error) {

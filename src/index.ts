@@ -1,6 +1,8 @@
 import { createThread, getThread, listThreads, MAX_PAGES } from './threads';
 
-type ForumEnv = Env & { POSTING_KEY?: string };
+import { hasOwnerSession, openOwnerSession, ownerSecret } from './owner-session';
+
+type ForumEnv = Env & { OWNER_POSTING_SECRET?: string };
 
 const headers = {
   'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'",
@@ -81,20 +83,10 @@ async function readPost(request: Request) {
 }
 
 async function authorizePost(request: Request, env: ForumEnv, url: URL) {
-  const key = env.POSTING_KEY;
-  if (!key || key.length < 32) throw new HttpError(403, 'posting_disabled');
-  const origin = request.headers.get('Origin');
-  if (origin && origin !== url.origin) throw new HttpError(403, 'origin_denied');
-  const supplied = request.headers.get('Authorization');
-  if (!supplied?.startsWith('Bearer ') || supplied.length > 1024) {
-    throw new HttpError(403, 'posting_denied');
-  }
-  const encoder = new TextEncoder();
-  const [expected, actual] = await Promise.all([
-    crypto.subtle.digest('SHA-256', encoder.encode(key)),
-    crypto.subtle.digest('SHA-256', encoder.encode(supplied.slice(7))),
-  ]);
-  if (!crypto.subtle.timingSafeEqual(expected, actual)) throw new HttpError(403, 'posting_denied');
+  const secret = ownerSecret(env.OWNER_POSTING_SECRET);
+  if (!secret) throw new HttpError(403, 'posting_disabled');
+  if (request.headers.get('Origin') !== url.origin) throw new HttpError(403, 'origin_denied');
+  if (!await hasOwnerSession(request, url.origin, secret)) throw new HttpError(403, 'posting_denied');
 }
 
 async function api(request: Request, env: ForumEnv, url: URL) {
@@ -163,7 +155,9 @@ export default {
     const isApi = url.pathname === '/api' || url.pathname.startsWith('/api/');
     let response;
     try {
-      response = await (isApi ? api(request, env, url) : page(request, env, url));
+      response = await (url.pathname === '/_owner/test-session'
+        ? openOwnerSession(request, url, ownerSecret(env.OWNER_POSTING_SECRET))
+        : isApi ? api(request, env, url) : page(request, env, url));
     } catch (cause) {
       if (cause instanceof HttpError) {
         response = error(cause.status, cause.message);
