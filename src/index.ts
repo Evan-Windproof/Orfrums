@@ -1,3 +1,5 @@
+import { createReply, listReplies, replyLimit } from './replies';
+import { hashOwnershipToken, isOwnershipHash } from './ownership';
 import { createThread, getThread, listThreads, MAX_PAGES } from './threads';
 
 import { hasOwnerSession, openOwnerSession, ownerSecret, securePostingUrl } from './owner-session';
@@ -37,7 +39,7 @@ function method(allow: string) {
   return error(405, 'method_not_allowed', { Allow: allow });
 }
 
-async function readPost(request: Request) {
+async function readPost(request: Request, reply = false) {
   const media = request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase();
   if (media !== 'application/json') throw new HttpError(415, 'json_required');
   if (Number(request.headers.get('Content-Length')) > BODY_LIMIT) throw new HttpError(413, 'request_too_large');
@@ -75,11 +77,14 @@ async function readPost(request: Request) {
   if (!body.content.trim()) throw new HttpError(400, 'invalid_content');
   if (Array.from(body.content).length > 2000) throw new HttpError(400, 'content_too_long');
 
+  if (reply) return { content: body.content.trim(), title: null, requestId: body.request_id, ownershipHash: undefined };
+  const ownershipHash = body.ownership_hash;
+  if (ownershipHash !== undefined && !isOwnershipHash(ownershipHash)) throw new HttpError(400, 'invalid_ownership');
   const title = body.title ?? '';
   if (typeof title !== 'string' || !title.isWellFormed() || /[\x00-\x1f\x7f]/.test(title) || Array.from(title).length > 120) {
     throw new HttpError(400, 'invalid_title');
   }
-  return { title: title.trim() || null, content: body.content.trim() };
+  return { title: title.trim() || null, content: body.content.trim(), ownershipHash, requestId: undefined };
 }
 
 function postingMode(value: unknown) {
@@ -115,8 +120,8 @@ async function api(request: Request, env: ForumEnv, url: URL) {
     if (!record) return error(404, 'board_not_found');
     const { id, ...publicBoard } = record;
     if (posting) {
-      const { title, content } = await readPost(request);
-      const thread = await createThread(env.DB, id, title, content);
+      const { title, content, ownershipHash } = await readPost(request);
+      const thread = await createThread(env.DB, id, title, content, ownershipHash);
       if (!thread) throw new Error('Missing inserted thread');
       return json({ ok: true, data: thread }, 201, { Location: `/threads/${thread.id}` });
     }
@@ -124,6 +129,32 @@ async function api(request: Request, env: ForumEnv, url: URL) {
     const page = pages[0] ?? '1';
     if (pages.length > 1 || !/^[1-9][0-9]?$/.test(page) || Number(page) > MAX_PAGES) return error(400, 'invalid_page');
     return json({ ok: true, data: { board: publicBoard, ...await listThreads(env.DB, id, Number(page)) } });
+  }
+
+  const replies = pathname.match(/^\/api\/threads\/([1-9][0-9]*)\/replies$/);
+  if (replies) {
+    const id = Number(replies[1]);
+    if (!Number.isSafeInteger(id)) return error(400, 'invalid_id');
+    if (request.method === 'GET') {
+      const pages = url.searchParams.getAll('page');
+      const targets = url.searchParams.getAll('target');
+      const page = Number(pages[0] ?? '1');
+      const target = targets.length ? Number(targets[0]) : null;
+      if (pages.length > 1 || (pages.length && !/^[1-9][0-9]*$/.test(pages[0])) || page > 84) return error(400, 'invalid_page');
+      if (targets.length > 1 || (target !== null && (!/^[1-9][0-9]*$/.test(targets[0]) || !Number.isSafeInteger(target)))) return error(400, 'invalid_id');
+      const data = await listReplies(env.DB, id, page, target);
+      return data ? json({ ok: true, data: { ...data, limit: replyLimit(env.REPLY_LIMIT) } }) : error(404, 'thread_not_found');
+    }
+    if (request.method !== 'POST') return method('GET, POST');
+    await authorizePost(request, env, url);
+    const { content, requestId } = await readPost(request, true);
+    if (typeof requestId !== 'string' || !/^[a-f0-9-]{36}$/.test(requestId)) return error(400, 'invalid_request_id');
+    const ownerHash = await hashOwnershipToken(request.headers.get('X-Thread-Ownership'));
+    const { inserted, existing, status } = await createReply(env.DB, id, content, requestId, replyLimit(env.REPLY_LIMIT), ownerHash);
+    if (!status) return error(404, 'thread_not_found');
+    if (inserted) return json({ ok: true, data: inserted }, 201);
+    if (existing) return existing.content === content ? json({ ok: true, data: existing }) : error(409, 'request_conflict');
+    return error(409, status === 'locked' ? 'thread_locked' : 'reply_limit');
   }
 
   const thread = pathname.match(threadApi);

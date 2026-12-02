@@ -111,10 +111,22 @@ function metadata(thread) {
   return group;
 }
 
-function postText(content) {
+function postText(content, references) {
   const paragraph = node('p', null, { class: 'plain-text' });
   let offset = 0;
-  for (const match of content.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+  for (const match of content.matchAll(/https?:\/\/[^\s<>"']+|>>[tr]?[0-9]+/gi)) {
+    if (match[0].startsWith('>>')) {
+      if (!references) continue;
+      const number = match[0].slice(2).toLowerCase();
+      const id = Number(number.replace(/^[tr]/, ''));
+      const target = number.startsWith('t')
+        ? (id === references.thread ? '#t' + id : null)
+        : (references.replies.has(id) ? `/threads/${references.thread}?reply=${id}#r${id}` : null);
+      paragraph.append(content.slice(offset, match.index));
+      paragraph.append(target ? link(match[0], target) : node('span', `${match[0]} (${text('missingReference')})`));
+      offset = match.index + match[0].length;
+      continue;
+    }
     const candidate = match[0].replace(/[.,!?;:)\]。，！？]+$/u, '');
     let url;
     try { url = new URL(candidate); } catch { continue; }
@@ -190,11 +202,15 @@ function postForm(board, draft) {
     submit.disabled = true;
     status.textContent = text('sending');
     try {
+      const token = crypto.getRandomValues(new Uint8Array(32));
+      const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+      const hash = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', token)));
       const data = await api(`/api${base}/threads`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.value, content: content.value }),
+        body: JSON.stringify({ title: title.value, content: content.value, ownership_hash: hash }),
       });
+      try { localStorage.setItem(`orfrums-owner-${data.id}`, hex(token)); } catch { /* Posting still succeeded. */ }
       location.assign(`/threads/${data.id}`);
     } catch (error) {
       status.textContent = strings.errors[error.message] ?? text('loadError');
@@ -215,10 +231,110 @@ async function loadPage() {
   }
   if (threadMatch) {
     const thread = await api(`/api/threads/${threadMatch[1]}`);
-    const { boards } = await api('/api/boards');
-    return { thread, board: boards.find(board => board.slug === thread.board_slug) };
+    const query = new URLSearchParams(location.search);
+    const reply = query.get('reply');
+    const pagination = new URLSearchParams(reply === null ? { page: query.get('page') ?? '1' } : { target: reply });
+    const [{ boards }, replies] = await Promise.all([
+      api('/api/boards'), api(`/api/threads/${thread.id}/replies?${pagination}`),
+    ]);
+    return { thread, board: boards.find(board => board.slug === thread.board_slug), replies };
   }
   return null;
+}
+
+let replyDraft = '';
+let replyAttempt;
+let replySending = false;
+
+function threadDetail({ thread, board, replies }) {
+  const root = `/threads/${thread.id}`;
+  const references = { thread: thread.id, replies: new Set(replies.reply_ids) };
+  const locked = replies.status === 'locked';
+  const available = !locked && replies.total < replies.limit;
+  const form = node('form', null, { id: 'reply-form' });
+  const input = node('textarea', null, { id: 'reply-content', required: '', 'aria-describedby': 'reply-count' });
+  const count = node('output', '', { id: 'reply-count', for: input.id });
+  const status = node('p', '', { role: 'status' });
+  const submit = node('button', text('submitReply'), { type: 'submit' });
+  input.value = replyDraft;
+  input.disabled = replySending;
+  submit.disabled = replySending;
+  const update = () => {
+    replyDraft = input.value;
+    const length = Array.from(input.value).length;
+    count.textContent = `${length} / 2000`;
+    input.setCustomValidity(length > 2000 ? strings.errors.content_too_long : '');
+  };
+  input.addEventListener('input', update);
+  update();
+  form.append(node('label', text('replyText'), { for: input.id }), input, count, submit, status);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    if (replySending) return;
+    if (!input.value.trim()) {
+      status.textContent = strings.errors.invalid_content;
+      return;
+    }
+    if (replyAttempt?.content !== input.value) replyAttempt = { content: input.value, id: crypto.randomUUID() };
+    replySending = submit.disabled = input.disabled = true;
+    status.textContent = text('sending');
+    try {
+      const headers = { 'Content-Type': 'application/json' };
+      const token = localStorage.getItem(`orfrums-owner-${thread.id}`);
+      if (token) headers['X-Thread-Ownership'] = token;
+      const reply = await api(`/api${root}/replies`, {
+        method: 'POST', headers,
+        body: JSON.stringify({ content: replyAttempt.content, request_id: replyAttempt.id }),
+      });
+      replyDraft = '';
+      location.href = `${root}?reply=${reply.id}#r${reply.id}`;
+    } catch (error) {
+      status.textContent = strings.errors[error.message] ?? text('loadError');
+      replySending = submit.disabled = input.disabled = false;
+    }
+  });
+
+  function quote(ref) {
+    if (!available) return node('span', null);
+    const anchor = link(text('quoteReply'), '#reply-form');
+    anchor.addEventListener('click', event => {
+      event.preventDefault();
+      if (replySending) return;
+      const start = input.selectionStart;
+      const insertion = `${start && input.value[start - 1] !== '\n' ? '\n' : ''}>>${ref}\n`;
+      input.setRangeText(insertion, start, input.selectionEnd, 'end');
+      update();
+      input.focus();
+    });
+    return anchor;
+  }
+
+  const article = node('article', null, { class: 'thread-body', id: 't' + thread.id });
+  thread.reply_count = replies.total;
+  article.append(heading(threadTitle(thread)), metadata(thread), postText(thread.content, references), quote('t' + thread.id));
+  const section = node('section', null, { class: 'thread-replies' });
+  section.append(node('h2', `${text('replies')} (${replies.total})`));
+  if (replies.target_missing) section.append(node('p', text('missingReference'), { role: 'status' }));
+  const format = new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' });
+  for (const reply of replies.replies) {
+    const row = node('article', null, { class: 'thread-row', id: 'r' + reply.id });
+    const meta = node('div', null, { class: 'meta' });
+    meta.append(link(`#r${reply.id}`, `#r${reply.id}`),
+      node('span', text(reply.is_op ? 'anonymousOp' : 'anonymous')),
+      node('time', format.format(new Date(reply.created_at)), { datetime: reply.created_at }),
+      quote('r' + reply.id));
+    row.append(meta, postText(reply.content, references));
+    section.append(row);
+  }
+  if (replies.pages > 1) {
+    const pages = node('nav', null, { class: 'pagination', 'aria-label': text('replies') });
+    for (let page = 1; page <= replies.pages; page++) {
+      pages.append(page === replies.page ? node('span', page, { 'aria-current': 'page' }) : link(page, `${root}?page=${page}`));
+    }
+    section.append(pages);
+  }
+  section.append(available ? form : node('p', strings.errors[locked ? 'thread_locked' : 'reply_limit']));
+  return [link(`← ${board ? name(board) : text('boards')}`, board ? `/boards/${encodeURIComponent(board.slug)}` : '/boards', 'breadcrumb'), article, section];
 }
 
 function render(data, draft) {
@@ -243,12 +359,7 @@ function render(data, draft) {
     return [heading(text('about')), body];
   }
   if (boardMatch) return boardMatch[2] ? postForm(data.board, draft) : boardThreads(data);
-  if (threadMatch) {
-    const { thread, board } = data;
-    const article = node('article', null, { class: 'thread-body' });
-    article.append(heading(threadTitle(thread)), metadata(thread), postText(thread.content));
-    return [link(`← ${board ? name(board) : text('boards')}`, board ? `/boards/${encodeURIComponent(board.slug)}` : '/boards', 'breadcrumb'), article];
-  }
+  if (threadMatch) return threadDetail(data);
   return missing();
 }
 
@@ -264,7 +375,11 @@ async function refresh() {
     chrome();
     main.replaceChildren(node('p', text('loading'), { role: 'status' }));
     const data = await loadPage();
-    if (version === renderVersion) main.replaceChildren(...render(data, draft));
+    if (version === renderVersion) {
+      main.replaceChildren(...render(data, draft));
+      const anchor = location.hash.slice(1);
+      if (/^[tr][1-9][0-9]*$/.test(anchor)) document.getElementById(anchor)?.scrollIntoView();
+    }
   } catch (error) {
     if (version !== renderVersion) return;
     if (error.status === 404 && strings.missing) main.replaceChildren(...missing());
@@ -273,6 +388,7 @@ async function refresh() {
 }
 
 select('#language').addEventListener('click', () => {
+  if (replySending) return;
   language = language === 'en' ? 'zh-CN' : 'en';
   localStorage.setItem('orfrums-language', language);
   refresh();
