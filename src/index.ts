@@ -83,7 +83,7 @@ async function readPost(request: Request) {
 }
 
 async function authorizePost(request: Request, env: ForumEnv, url: URL) {
-  const secret = ownerSecret(env.OWNER_POSTING_SECRET);
+  const secret = ownerSecret(env.OWNER_POSTING_SECRET, url);
   if (!secret) throw new HttpError(403, 'posting_disabled');
   if (request.headers.get('Origin') !== url.origin) throw new HttpError(403, 'origin_denied');
   if (!await hasOwnerSession(request, url.origin, secret)) throw new HttpError(403, 'posting_denied');
@@ -156,7 +156,7 @@ export default {
     let response;
     try {
       response = await (url.pathname === '/_owner/test-session'
-        ? openOwnerSession(request, url, ownerSecret(env.OWNER_POSTING_SECRET))
+        ? openOwnerSession(request, url, ownerSecret(env.OWNER_POSTING_SECRET, url))
         : isApi ? api(request, env, url) : page(request, env, url));
     } catch (cause) {
       if (cause instanceof HttpError) {
